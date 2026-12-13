@@ -23,12 +23,19 @@ namespace IT.Player.Control
         // R4 (OQ-D(i)): the surviving "P1 Input Device" preference OVERRIDES —
         // an explicit choice auto-pairs that device class on later boots (B-12's
         // survives-a-Continue evidence). Falls through if the device is absent.
-        public static InputDevice ConsultAutoPair()
+        // 5.4 R6 sweep (owner logging gap, observability-only): `source` names WHICH
+        // branch decided, so the spawn log can tell preference-restore from
+        // first-input (B-12 verifiable by evidence, not by a missing warning).
+        // Decision logic is byte-identical to the pre-change body.
+        public static InputDevice ConsultAutoPair(out string source)
         {
             var pref = IT.Boot.SessionInfo.PreferredPrimaryDevice;
-            if (pref == "keyboard" && Keyboard.current != null) return Keyboard.current;
-            if (pref == "gamepad" && Gamepad.current != null) return Gamepad.current;
-            return Active ? null : ((InputDevice)Keyboard.current ?? Gamepad.current);
+            if (pref == "keyboard" && Keyboard.current != null) { source = "session preference 'keyboard'"; return Keyboard.current; }
+            if (pref == "gamepad" && Gamepad.current != null) { source = "session preference 'gamepad'"; return Gamepad.current; }
+            var absent = string.IsNullOrEmpty(pref) ? "" : $"session preference '{pref}' — device absent; ";
+            if (Active) { source = absent + "awaiting first input"; return null; }
+            source = absent + "policy-inactive fallback";
+            return (InputDevice)Keyboard.current ?? Gamepad.current;
         }
     }
 }

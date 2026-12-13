@@ -101,6 +101,9 @@ namespace IT.Player.Control
         // through the DTO; CONSUMING it (reconnect → slot re-association) is SAVE.1/later.
         public string DeviceId => _deviceId;
         string _deviceId = "";
+        // 5.4 R6 sweep (observability-only): which spawn-path branch chose the device;
+        // read once by PlayerRoster.Register's seat log. Diagnostic text, never logic.
+        internal string SeatSource { get; private set; } = "unknown";
 
         // Story PB.4 R5 — derive a STABLE device id from the description: serial if the device reports
         // one, else product+manufacturer, else the InputSystem device name (Unity's per-device
@@ -173,7 +176,10 @@ namespace IT.Player.Control
             PlayerRoster.PendingJoinDevice = null;
             // 5.4 R3 (S-2a ruled): during a transition arrival the transporter's thread is
             // authoritative — no thread means device-less Suspended, never the auto-pair.
-            device = device ?? (PlayerRoster.SuppressAutoPairForArrival ? null : FirstInputAssignsP1Policy.ConsultAutoPair());
+            // 5.4 R6 sweep (observability-only): record the decision's source for Register's log.
+            if (device != null) SeatSource = "threaded device (join / respawn / transition)";
+            else if (PlayerRoster.SuppressAutoPairForArrival) SeatSource = "transition arrival, no thread";
+            else { device = FirstInputAssignsP1Policy.ConsultAutoPair(out var src); SeatSource = src; }
             if (device != null)
                 SetUpInput(device);
             else

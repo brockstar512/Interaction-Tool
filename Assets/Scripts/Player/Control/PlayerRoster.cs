@@ -189,6 +189,13 @@ namespace IT.Player.Control
             if (!string.IsNullOrEmpty(wrapper.DeviceId))
                 _deviceToSlot[wrapper.DeviceId] = wrapper.PlayerId;   // R3 (§5.B): remembered for rejoin-reclaim
             Debug.Log($"[PlayerRoster] {wrapper.PlayerId} joined");   // R2.5-3: symmetric lifecycle logs for the sweep
+            // 5.4 R6 sweep (owner logging gap): the device decision, explicit on every spawn
+            // path incl. Continue/load. Device-less spawns say so (the later first-input seat
+            // logs its own "seated to device" line in RouteUnpairedActivity).
+            if (!string.IsNullOrEmpty(wrapper.DeviceId))
+                Debug.Log($"[PlayerRoster] {wrapper.PlayerId} seated to device '{wrapper.DeviceId}' ({wrapper.SeatSource})");
+            else
+                Debug.Log($"[PlayerRoster] {wrapper.PlayerId} spawned device-less ({wrapper.SeatSource})");
             PlayerJoined?.Invoke(wrapper);
         }
 
