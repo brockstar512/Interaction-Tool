@@ -17,9 +17,21 @@ namespace IT.Core.Save
         // save-{n}.json naming (OQ-A(2)); mechanics byte-identical per slot. Slot
         // validity is the CALLER's concern (SessionInfo.ActiveSlot is config-clamped);
         // SaveFile stays dumb IO.
-        public static string PathToFile(int slot)   => Path.Combine(Application.persistentDataPath, $"save-{slot}.json");
-        static string PathToTmp(int slot)           => Path.Combine(Application.persistentDataPath, $"save-{slot}.json.tmp");
-        public static string PathToCorpse(int slot) => Path.Combine(Application.persistentDataPath, $"save-{slot}.json.corrupt");
+        // TS.1 R4 (OQ-4(b), owner's explicit Core yes 2026-12-14): the ONE root seam. Null =
+        // Application.persistentDataPath, so every path below is byte-identical outside a scenario.
+        // Set only by the dev-gated scenario runner, which redirects ALL save IO (file, tmp,
+        // corpse, legacy adopt) into its sandbox so a scenario can never touch a real save.
+        static string _scenarioRoot;
+        static string Root => _scenarioRoot ?? Application.persistentDataPath;
+        internal static void SetScenarioRoot(string dir)
+        {
+            _scenarioRoot = dir;
+            Debug.Log($"[SaveLoad] save root redirected to the scenario sandbox → {dir}");
+        }
+
+        public static string PathToFile(int slot)   => Path.Combine(Root, $"save-{slot}.json");
+        static string PathToTmp(int slot)           => Path.Combine(Root, $"save-{slot}.json.tmp");
+        public static string PathToCorpse(int slot) => Path.Combine(Root, $"save-{slot}.json.corrupt");
 
         public enum ReadOutcome { NotFound, Read, IOFailure }
 
@@ -49,9 +61,9 @@ namespace IT.Core.Save
         // Move leaves the bare file; the NEXT boot retries — no special recovery.
         public static void AdoptLegacySingleSlot()
         {
-            AdoptOne(Path.Combine(Application.persistentDataPath, "save.json"),
+            AdoptOne(Path.Combine(Root, "save.json"),
                      PathToFile(1), "save.json");
-            AdoptOne(Path.Combine(Application.persistentDataPath, "save.json.corrupt"),
+            AdoptOne(Path.Combine(Root, "save.json.corrupt"),
                      PathToCorpse(1), "save.json.corrupt");
         }
 

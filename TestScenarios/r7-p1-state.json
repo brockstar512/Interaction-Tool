@@ -1,0 +1,8 @@
+{
+  "meta": { "id": "r7-p1-state", "intent": "TS.1 R-7: declared P1 state applied policy-free (Restore Load) once P1 is seated", "bootPath": "direct", "startScene": "Move and Slide sample", "allowSameModelPads": false, "keepSandbox": false },
+  "assert": { "levelConfigPresent": false, "markers": [], "maxGamepads": -1 },
+  "state": { "activeSlot": 1, "preferredPrimaryDevice": "keyboard", "saveSlots": [],
+    "hasP1": true,
+    "p1": { "playerId": "P1", "deviceId": "", "wrapperState": 0, "currentHealth": 3, "lives": 2, "items": [], "currentItemIndex": 0, "activeStatuses": [] } },
+  "rows": [ { "id": "R-7", "text": "Expect '[Scenario] P1 declared state applied ... hp 3, lives 2' and the HUD showing it. For the Fresh-field proof, run in a scene whose LevelConfig is Fresh for lives.", "expectTags": ["[Scenario]"] } ]
+}

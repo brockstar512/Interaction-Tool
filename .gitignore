@@ -77,3 +77,8 @@ crashlytics-build.properties
 .DS_Store
 **/.DS_Store
 /[Uu]ser[Ss]ettings/
+
+# TS.1 (owner-ruled 2026-12-14): scenario pointer, outcome logs and save sandbox are local-only
+/TestScenarios/active.txt
+/TestScenarios/Logs/
+/TestScenarios/Sandbox/

@@ -1,0 +1,6 @@
+{
+  "meta": { "id": "r2-direct-move-and-slide", "intent": "TS.1 R-2/R-3: direct scenario, markers + outcome log", "bootPath": "direct", "startScene": "Move and Slide sample", "allowSameModelPads": false, "keepSandbox": false },
+  "assert": { "levelConfigPresent": false, "markers": ["", "scene_entry"], "maxGamepads": -1 },
+  "state": { "activeSlot": 1, "preferredPrimaryDevice": "", "saveSlots": [], "hasP1": false },
+  "rows": [ { "id": "R-2", "text": "Scenarios > Play active scenario. Expect [Scenario] loaded, assert PASS lines, and a new file in TestScenarios/Logs.", "expectTags": ["[Scenario]"] } ]
+}

@@ -1,0 +1,11 @@
+{
+  "meta": { "id": "r6-bootstrap-slot2", "intent": "TS.1 R-6: bootstrap + sandboxed slot 2; the real save-2.json must stay untouched", "bootPath": "bootstrap", "startScene": "Move and Slide sample", "allowSameModelPads": false, "keepSandbox": false },
+  "assert": { "levelConfigPresent": false, "markers": [""], "maxGamepads": -1 },
+  "state": {
+    "activeSlot": 2, "preferredPrimaryDevice": "",
+    "saveSlots": [ { "slot": 2, "save": { "dtoVersion": 1, "currentSceneId": "Move and Slide sample", "worldFlags": [],
+      "primaryPlayer": { "playerId": "P1", "deviceId": "", "wrapperState": 0, "currentHealth": 3, "lives": 2, "items": [], "currentItemIndex": 0, "activeStatuses": [] } } } ],
+    "hasP1": false
+  },
+  "rows": [ { "id": "R-6", "text": "Expect [SaveLoad] loading slot 2 with the SANDBOX path, [SpawnState] P1 lives:2(DTO) subject to LevelConfig; then press S and check the save lands in TestScenarios/Sandbox/.", "expectTags": ["[SaveLoad]", "[SpawnState]"] } ]
+}
