@@ -52,6 +52,7 @@ SpriteRenderer:
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -184,6 +185,7 @@ SpriteRenderer:
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -231,6 +233,7 @@ GameObject:
   - component: {fileID: 2758618910062291462}
   - component: {fileID: 8659276245741830240}
   - component: {fileID: 4461849041913119153}
+  - component: {fileID: 7975260336813522557}
   m_Layer: 0
   m_Name: Double-Door-No-Key
   m_TagString: Untagged
@@ -337,6 +340,20 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 2.4814298, y: 0.36609995}
   m_EdgeRadius: 0
+--- !u!114 &7975260336813522557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6342552833656371662}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e12db1247c284a9facdef782bdcb0d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _targetScene: 
+  _spawnPointId: 
 --- !u!1 &8630105790288473445
 GameObject:
   m_ObjectHideFlags: 0
@@ -389,6 +406,7 @@ SpriteRenderer:
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
