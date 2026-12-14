@@ -65,7 +65,7 @@ namespace IT.Player.Status
                 "G — Restore OnFoot\n" +
                 "J — Apply DebugLog A+B\n" +
                 "P — Suspend toggle\n" +
-                "S — Write save.json (SAVE.1 debug trigger, P1 only)\n" +
+                "S — Save now to the active slot (save-{n}.json via SaveService.SaveNow; P1 only)\n" +
                 "==================");
         }
 

@@ -9,7 +9,16 @@ EditorBuildSettings:
     path: Assets/Scenes/Bootstrap.unity
     guid: 4d4471187f6ac4de8ab76dc43ed8ad87
   - enabled: 1
+    path: Assets/Scenes/Title.unity
+    guid: 40f95ccf0e7874eb49652bf2038b93a9
+  - enabled: 1
     path: Assets/Scenes/Move and Slide sample.unity
     guid: 2cda990e2423bbf4892e6590ba056729
+  - enabled: 1
+    path: Assets/Scenes/PB1Test.unity
+    guid: 1c2e9717dccde4fcd9840a0bbc0a8b64
+  - enabled: 1
+    path: Assets/Scenes/SegmentTest.unity
+    guid: 51df629b56d2a40ba9e53ec3a02d82af
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
