@@ -90,12 +90,12 @@ namespace IT.Player.Persistence
                     "(expected Assets/Prefabs/Player/Player.prefab). Harness disabled.", this);
                 enabled = false; return;
             }
+            // TS.1 R2 (DD4, owner-ruled 2026-12-14): an unassigned _spawnPoint no longer disables
+            // the harness — round-trips fall back to the SpawnManager's DEFAULT marker, resolved
+            // lazily at use (SpawnMarker registers in Start, after this Awake). Loud, once, here.
             if (_spawnPoint == null)
-            {
-                Debug.LogError("[PB1Harness] _spawnPoint is unassigned on PlayerStateDebugHarness — " +
-                    "drag the SpawnMarker's Transform into the Inspector slot. Harness disabled.", this);
-                enabled = false; return;
-            }
+                Debug.LogWarning("[PB1Harness] _spawnPoint is unassigned — round-trips will use the SpawnManager " +
+                    "DEFAULT marker (resolved at use; refused if the scene has none). Harness stays enabled.", this);
 
             // PB.3 R-06 pre-flight, extended to the FIRST new SerializeField since PB.1.
             // A mis-wired table must log-and-explain, never silently produce a restore where
@@ -254,8 +254,8 @@ namespace IT.Player.Persistence
             if (Keyboard.current.digit8Key.wasPressedThisFrame) Capture();
             if (Keyboard.current.digit9Key.wasPressedThisFrame) StartCoroutine(RoundTrip(RestoreMode.Transition));
             if (Keyboard.current.digit0Key.wasPressedThisFrame) StartCoroutine(RoundTrip(RestoreMode.Load));
-            if (Keyboard.current.digit6Key.wasPressedThisFrame) Cure(typeof(PoisonEffect), "poison");
-            if (Keyboard.current.digit7Key.wasPressedThisFrame) Cure(typeof(OnFireEffect), "onfire");
+            if (Keyboard.current.digit6Key.wasPressedThisFrame) Cure(typeof(PoisonEffect), "poison", SourceKey);
+            if (Keyboard.current.digit7Key.wasPressedThisFrame) Cure(typeof(OnFireEffect), "onfire", SourceKey);
         }
 
         void Capture()
@@ -278,9 +278,29 @@ namespace IT.Player.Persistence
                                        : $"[PB1Harness] ROUNDTRIP FAIL {mismatch}");
         }
 
+        // TS.1 R2 (DD4): the round-trip spawn position — the Inspector slot if wired, else the
+        // SpawnManager's registered DEFAULT marker. False = neither (caller refuses BEFORE any
+        // destroy, so a missing fixture can never brick the session — the R-06 posture).
+        bool TryResolveSpawn(out Vector3 position)
+        {
+            position = default;
+            if (_spawnPoint != null) { position = _spawnPoint.position; return true; }
+            var spawn = IT.Boot.SystemsRoot.Instance?.Spawn;
+            if (spawn == null || !spawn.HasMarker) return false;
+            position = spawn.SpawnPoint(Vector3.zero);
+            Debug.Log($"[PB1Harness] spawn fallback: SpawnManager default marker at {(Vector2)position}");
+            return true;
+        }
+
         IEnumerator RoundTrip(RestoreMode mode)
         {
             if (!_hasCapture) { Debug.LogWarning("[PB1Harness] Round-trip: no held DTO — press 8 first"); yield break; }
+            if (_roundTripInFlight) { Debug.Log("[PB1Harness] round-trip in flight — request ignored"); yield break; }   // TS.1 R2: belt for every caller
+            if (!TryResolveSpawn(out var spawnPos))
+            {
+                Debug.LogError("[PB1Harness] Round-trip refused: _spawnPoint is unassigned and the scene has no default SpawnMarker (nothing destroyed).");
+                yield break;
+            }
             _roundTripInFlight = true;   // set AFTER the no-capture early-out; cleared in finally
             try
             {
@@ -295,7 +315,7 @@ namespace IT.Player.Persistence
                     Destroy(_tracked.gameObject);
                 }
 
-                var go = Instantiate(_playerPrefab, _spawnPoint.position, Quaternion.identity);
+                var go = Instantiate(_playerPrefab, spawnPos, Quaternion.identity);
                 _tracked = go.GetComponent<PlayerWrapper>();
 
                 if (!_restoreSameFrame)
@@ -360,12 +380,17 @@ namespace IT.Player.Persistence
         // registry string; the label is only for the echo. A false return is informational,
         // not an error (owner ruling at R3 approval): the R5 sweep must distinguish
         // "key didn't register" from "key registered, no target" (V8's quiet no-op).
-        void Cure(System.Type effectType, string label)
+        // TS.1 R2 (DD7, owner-ruled OQ-5(a)): provenance by explicit source — the SaveService
+        // reason precedent ("debug-key" / "debug-menu"). Closes the D-2a/D-2b identical-line gap.
+        const string SourceKey = "debug-key";
+        const string SourceMenu = "debug-menu";
+
+        void Cure(System.Type effectType, string label, string source)
         {
-            if (_tracked == null) { Debug.LogWarning("[PB1Harness] Cure: no tracked player"); return; }
+            if (_tracked == null) { Debug.LogWarning($"[PB1Harness] Cure: no tracked player (source: {source})"); return; }
             var cured = _tracked.GetComponent<StatusController>().Cure(effectType);
-            Debug.Log(cured ? $"[PB1Harness] CURED {label}"
-                            : $"[PB1Harness] Cure {label}: not active — no-op");
+            Debug.Log(cured ? $"[PB1Harness] CURED {label} (source: {source})"
+                            : $"[PB1Harness] Cure {label}: not active — no-op (source: {source})");
         }
 
         // V9 setup: an entry the registry can't construct — expect warn+skip on the next
@@ -580,11 +605,19 @@ namespace IT.Player.Persistence
         // front-end entry points, mirroring the digit-key handlers VERBATIM (same
         // calls → same logs, the D-2 parity evidence). Internal: only the
         // DebugMenu calls these; they retire with the harness.
-        internal void MenuCapture() => Capture();
-        internal void MenuRoundTripTransition() => StartCoroutine(RoundTrip(RestoreMode.Transition));
-        internal void MenuRoundTripLoad() => StartCoroutine(RoundTrip(RestoreMode.Load));
-        internal void MenuCurePoison() => Cure(typeof(PoisonEffect), "poison");
-        internal void MenuCureOnFire() => Cure(typeof(OnFireEffect), "onfire");
+        // TS.1 R2 (closes quality-audit #35 / R0 G7): the menu entries honor the SAME in-flight
+        // guard as the digit keys (Update's R-05 block) — no capture/cure/round-trip mid-flight.
+        bool MenuBlockedInFlight()
+        {
+            if (!_roundTripInFlight) return false;
+            Debug.Log("[PB1Harness] round-trip in flight — menu action ignored");
+            return true;
+        }
+        internal void MenuCapture() { if (!MenuBlockedInFlight()) Capture(); }
+        internal void MenuRoundTripTransition() { if (!MenuBlockedInFlight()) StartCoroutine(RoundTrip(RestoreMode.Transition)); }
+        internal void MenuRoundTripLoad() { if (!MenuBlockedInFlight()) StartCoroutine(RoundTrip(RestoreMode.Load)); }
+        internal void MenuCurePoison() { if (!MenuBlockedInFlight()) Cure(typeof(PoisonEffect), "poison", SourceMenu); }
+        internal void MenuCureOnFire() { if (!MenuBlockedInFlight()) Cure(typeof(OnFireEffect), "onfire", SourceMenu); }
         internal void MenuToggleActiveSlot() => ToggleActiveSlot();
 
         // Makes the spawn marker visible in the Scene view without needing a sprite.
