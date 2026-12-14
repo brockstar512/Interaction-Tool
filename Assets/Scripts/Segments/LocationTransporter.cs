@@ -192,6 +192,7 @@ namespace IT.Segments
             var priorPolicy = roster.JoinPolicy;
             float savedTimeScale = Time.timeScale;
             bool revealed = false;
+            bool restored = false;   // 5.4 D-2: the freeze this transporter set has been handed back
             Debug.Log($"[Transition] accepted ({source}) — Transport (in-scene, no DTO, no autosave — OQ-7(b)) — cover");
             try
             {
@@ -204,16 +205,25 @@ namespace IT.Segments
 
                 foreach (var w in roster.Wrappers) w?.PauseThaw();   // thaws ONLY what the cover froze
                 Time.timeScale = savedTimeScale;
-                if (ReferenceEquals(roster.JoinPolicy, TransitionGatePolicy.Instance)) roster.JoinPolicy = priorPolicy;
-                InFlight = false;
+                restored = true;
+                // 5.4 D-2 (owner-ruled 2026-12-14, supersedes DD5's "restores on Reveal" on this
+                // point): the fade-in is NOT interactive — the join gate and pause suppression
+                // (InFlight) hold THROUGH the reveal and release at completion (OQ-9 COVER→REVEAL).
                 yield return _transition?.Reveal();
                 revealed = true;
+                if (ReferenceEquals(roster.JoinPolicy, TransitionGatePolicy.Instance)) roster.JoinPolicy = priorPolicy;
+                InFlight = false;
                 Debug.Log($"[Transition] Transport complete (timeScale {Time.timeScale})");
             }
             finally
             {
-                foreach (var w in roster.Wrappers) w?.PauseThaw();
-                Time.timeScale = savedTimeScale;
+                // 5.4 D-2: restore ONLY what this transporter changed and has not yet handed back —
+                // never thaw or un-freeze timeScale under a pause the transporter did not set.
+                if (!restored)
+                {
+                    foreach (var w in roster.Wrappers) w?.PauseThaw();
+                    Time.timeScale = savedTimeScale;
+                }
                 if (ReferenceEquals(roster.JoinPolicy, TransitionGatePolicy.Instance)) roster.JoinPolicy = priorPolicy;
                 InFlight = false;
                 if (!revealed) _transition?.ResetImmediate();
@@ -228,6 +238,7 @@ namespace IT.Segments
             float savedTimeScale = Time.timeScale;
             string targetName = System.IO.Path.GetFileNameWithoutExtension(path);
             bool loadIssued = false, arrived = false, revealed = false, sceneLoaded = false;
+            bool timeScaleRestored = false;   // 5.4 D-2: the transporter's timeScale freeze has been handed back
             UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = (scene, mode) =>
             {
                 if (scene.name != targetName) return;
@@ -344,12 +355,16 @@ namespace IT.Segments
                 // AUTOSAVE — I-3 thin-wire: post-load, post-restore, destination capture.
                 if (arrived) SaveService.SaveNow(SaveService.ReasonTransition);
 
-                // REVEAL — timeScale VERBATIM (never a literal), prior policy, then fade in.
+                // REVEAL — timeScale VERBATIM (never a literal), then fade in. 5.4 D-2 (owner-ruled
+                // 2026-12-14, supersedes DD5's "restores on Reveal" on this point): the fade-in is
+                // NOT interactive — the join gate and pause suppression (InFlight) hold THROUGH the
+                // reveal and release at completion (OQ-9 COVER→REVEAL).
                 Time.timeScale = savedTimeScale;
-                if (ReferenceEquals(roster.JoinPolicy, TransitionGatePolicy.Instance)) roster.JoinPolicy = priorPolicy;
-                InFlight = false;
+                timeScaleRestored = true;
                 yield return _transition?.Reveal();
                 revealed = true;
+                if (ReferenceEquals(roster.JoinPolicy, TransitionGatePolicy.Instance)) roster.JoinPolicy = priorPolicy;
+                InFlight = false;
                 Debug.Log($"[Transition] complete → '{targetName}' (timeScale {Time.timeScale})");
             }
             finally
@@ -365,7 +380,9 @@ namespace IT.Segments
                 LocationEntryCarry.Clear(arrived ? "arrival complete" : "transition aborted");
                 if (!loadIssued)
                     foreach (var w in roster.Wrappers) w?.PauseThaw();   // aborted pre-load: origin players unfreeze
-                Time.timeScale = savedTimeScale;
+                // 5.4 D-2: restore ONLY if the transporter still owns its freeze — never set
+                // timeScale under a pause the transporter did not set.
+                if (!timeScaleRestored) Time.timeScale = savedTimeScale;
                 if (ReferenceEquals(roster.JoinPolicy, TransitionGatePolicy.Instance)) roster.JoinPolicy = priorPolicy;
                 InFlight = false;
                 if (!revealed) _transition?.ResetImmediate();

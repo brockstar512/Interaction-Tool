@@ -321,6 +321,10 @@ namespace IT.Player.Control
             State = WrapperState.Suspended;
             if (_actions != null)
                 _actions.Player.Disable();  // D-3 fix: don't consume edges while frozen
+            // 5.4 R6 sweep (owner-authorized, observability only): the unplug / Suspended state was
+            // silent (B-11 passed on observation only). Also fires on the Builder's Suspended
+            // restore/arrival and the debug P key — the device field says which (empty = device-less).
+            Debug.Log($"[PlayerWrapper] {PlayerId} suspended — device '{_deviceId}'");
             StateChanged?.Invoke(this);
         }
 

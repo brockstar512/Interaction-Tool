@@ -555,6 +555,10 @@ namespace IT.Player.Control
             {
                 if (wrapper.User == user)
                 {
+                    // 5.4 R6 sweep (owner-authorized, observability only): the Input System's own
+                    // regain (a lost paired device returning) re-pairs WITHOUT RouteUnpairedActivity,
+                    // so its "seated … (first-input / re-pair)" line never ran — the regain was silent.
+                    Debug.Log($"[PlayerRoster] {wrapper.PlayerId} regained device '{PlayerWrapper.DeriveDeviceId(device)}' (deviceId={device?.deviceId}) — resuming");
                     wrapper.Resume();
                     return;
                 }
