@@ -531,6 +531,9 @@ namespace IT.Player.Control
             PendingJoinDevice = null;
         }
 
+        // IO.1 Part B (OQ-B1, owner-ruled: keep): BELT ONLY. A paired device's unplug is handled by
+        // OnInputUserChange's DeviceLost branch; this stays for any path where the device is still
+        // paired when Disconnected arrives. Suspend is idempotent, so a double-fire is harmless.
         void OnDeviceChange(InputDevice device, InputDeviceChange change)
         {
             if (change != InputDeviceChange.Disconnected) return;
@@ -546,6 +549,25 @@ namespace IT.Player.Control
 
         void OnInputUserChange(InputUser user, InputUserChange change, InputDevice device)
         {
+            // IO.1 Part B (S8-1, owner-ruled 2026-12-16): a hot-unplug never Suspended, because on
+            // InputDeviceChange.Removed the Input System moves the device to the user's LOST list
+            // and fires DeviceLost BEFORE OnDeviceChange sees Disconnected — by then OwnsDevice is
+            // false and the Disconnected belt above finds no owner. DeviceLost is the real signal.
+            // Matched by USER, not OwnsDevice: the device is mid-move off the user (S-B1).
+            // Suspend keeps its own Dead/Suspended guards and logs its own line.
+            if (change == InputUserChange.DeviceLost)
+            {
+                foreach (var wrapper in _wrappers)
+                {
+                    if (wrapper.User == user)
+                    {
+                        Debug.Log($"[PlayerRoster] {wrapper.PlayerId} lost device '{PlayerWrapper.DeriveDeviceId(device)}' (deviceId={device?.deviceId}) — suspending");
+                        wrapper.Suspend();
+                        return;
+                    }
+                }
+                return;
+            }
             if (change != InputUserChange.DeviceRegained) return;
             foreach (var wrapper in _wrappers)
             {
