@@ -1,0 +1,57 @@
+{
+  "meta": {
+    "id": "io1-bootstrap-continue",
+    "intent": "IO.1 sweep: through Boot, sandboxed slot 1 with ONE life, for the Continue rows (B-15 with the press-based cycle; B-3).",
+    "bootPath": "bootstrap",
+    "startScene": "Move and Slide sample",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "Move and Slide sample",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 3,
+            "lives": 1,
+            "items": [],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "B-15",
+      "text": "First press on the KEYBOARD seats P1. Escape -> cycle -> arm -> pad press claims ('preference saved (gamepad)'). Resume. K -> GAME OVER -> pad picks Continue -> 'session reset ...' -> P1 seated on the pad by the session preference. Pause is closed after reload.",
+      "expectTags": [
+        "[Pause]",
+        "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "B-3",
+      "text": "Re-run; Escape; K -> GAME OVER over pause -> Continue -> the world moves (timeScale 1).",
+      "expectTags": [
+        "[Pause]"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "id": "io1-c-lastlife-kb",
+    "intent": "IO.1 sweep: P1 on the KEYBOARD with ONE life (K = game over). Empty-roster refusal (C), pad-navigable Title/picker/GAME OVER (F), close refused under GAME OVER (D3).",
+    "bootPath": "direct",
+    "startScene": "Move and Slide sample",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": true,
+    "p1": {
+      "playerId": "P1",
+      "deviceId": "",
+      "wrapperState": 0,
+      "currentHealth": 3,
+      "lives": 1,
+      "items": [],
+      "currentItemIndex": 0,
+      "activeStatuses": []
+    }
+  },
+  "rows": [
+    {
+      "id": "IO-R-C2/F3",
+      "text": "K (not paused). GAME OVER: pad Start -> nothing spawns, no warn, no toast. Pad dpad moves the marker; South on Continue -> reload through Boot (mercy). If K only respawns, press K again.",
+      "expectTags": [
+        "[SpawnManager]"
+      ]
+    },
+    {
+      "id": "IO-R-C1/F1/F2",
+      "text": "Re-run; K; on GAME OVER pick Quit to Title with the pad. In Title: pad Start and pad South -> no 'joined', no warn, no toast, no player. Dpad moves the marker; South on 'Select Save Slot' -> pick slot 2 -> '[SaveLoad] ActiveSlot <- 2 (picker chose 2)', menu reshows, Play NOT also picked. South on Play -> '[SaveLoad] loading slot N'.",
+      "expectTags": [
+        "[SaveLoad]"
+      ]
+    },
+    {
+      "id": "IO-R-D3/F3b",
+      "text": "Re-run; Escape (keyboard pause); K. GAME OVER replaces pause: Start and Escape do nothing (no 'closed by'). The PAD navigates GAME OVER (keyboard opened the pause). Continue -> world moves at normal speed.",
+      "expectTags": [
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "IO-R-C3",
+      "text": "Re-run; pad Start joins P2; P2 Leave (pause item); K P1 -> GAME OVER; pad South -> no 'reclaimed' line, nothing spawns.",
+      "expectTags": [
+        "[PlayerRoster]"
+      ]
+    }
+  ]
+}

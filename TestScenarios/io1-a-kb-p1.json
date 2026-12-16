@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "id": "io1-a-kb-p1",
+    "intent": "IO.1 sweep: P1 seated on the KEYBOARD, one pad unowned. Cycle (A), unplug (B), Start/Escape close (D), negative pad nav (F4).",
+    "bootPath": "direct",
+    "startScene": "Move and Slide sample",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "IO-R-A1",
+      "text": "Escape, choose 'P1 Input Device' (digit). Expect '[Pause] P1 device cycle armed', body line visible. Press SOUTH on the pad: '[PlayerRoster] P1 cycle claim ... (deviceId=N)', 'disarmed (claimed)', 'preference saved (gamepad)'. The menu did NOT change on that press; pad moves the marker and picks Resume; P1 walks on the pad.",
+      "expectTags": [
+        "[Pause]",
+        "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "IO-R-A2",
+      "text": "Re-run the scenario. Arm as A1, claim with START. Claim line; menu stays OPEN (no 'closed by'). A SECOND Start: 'closed by ... (Start/Escape)'.",
+      "expectTags": [
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "IO-R-A3",
+      "text": "Re-run. Arm, then choose Resume without touching the pad: 'disarmed (resume)'. Then pad Start: no claim line (a normal join or nothing).",
+      "expectTags": [
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "IO-R-D5",
+      "text": "Escape (keyboard pause; pad still unowned). Pad Start: B-5 reject (warn + toast), menu still open, no 'closed by'. Resume.",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "IO-R-D1",
+      "text": "Pad Start joins P2. P2 Start opens pause; P2 Start again: '[Pause] closed by ... (Start/Escape)' then 'closed - timeScale restored to 1'; players thaw.",
+      "expectTags": [
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "IO-R-D2",
+      "text": "P2 Start opens pause; P1 Escape: 'closed by 'Keyboard' (Start/Escape)' (any paired device closes).",
+      "expectTags": [
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "IO-R-B1/B3",
+      "text": "With P2 on the pad: unplug it. 'P2 lost device ... suspending' + '[PlayerWrapper] P2 suspended'. Replug: 'P2 regained ... resuming', P2 moves. Repeat with pause open: lost while open, regain re-freezes, Resume thaws.",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[PlayerWrapper]"
+      ]
+    },
+    {
+      "id": "IO-R-A4c1",
+      "text": "P2 on the pad. Unplug P2, P1 Escape, arm the cycle, replug the SAME pad: 'P2 regained', NO claim line, arm still waiting; Resume -> 'disarmed (resume)'.",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "IO-R-F4",
+      "text": "During play: unowned pad Start (reject toast), F9 debug menu; P1/P2 walk with dpad and Interact with South. No marker on those prompts; the pad chooses nothing.",
+      "expectTags": [
+        "[PlayerRoster]"
+      ]
+    }
+  ]
+}

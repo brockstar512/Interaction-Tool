@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "id": "io1-b-firstinput",
+    "intent": "IO.1 sweep: P1 device-less, seated by the first press. Seat P1 on the PAD, then keyboard reconnect (IO-R-B2).",
+    "bootPath": "direct",
+    "startScene": "Move and Slide sample",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "",
+    "saveSlots": [],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "IO-R-B2",
+      "text": "Press a pad button first: 'P1 seated to device ... (first-input / re-pair)'. Unplug the pad: 'P1 lost device ... suspending'. Press a keyboard key: 'P1 seated to device 'Keyboard' (first-input / re-pair)'; P1 walks on the keyboard.",
+      "expectTags": [
+        "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "B-8 / re-run 4",
+      "text": "Re-run; pad press seats P1 on the pad (one wrapper). Then keyboard Escape does nothing (unowned). Start on the pad opens pause on a later frame.",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[Pause]"
+      ]
+    }
+  ]
+}
