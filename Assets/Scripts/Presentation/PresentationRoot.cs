@@ -43,7 +43,14 @@ namespace IT.Presentation
             canvasGo.transform.SetParent(transform, false);
             ScreenCanvas = canvasGo.AddComponent<Canvas>();
             ScreenCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvasGo.AddComponent<UnityEngine.UI.CanvasScaler>();
+            // Quality audit #38 (owner-authorized fix 2026-12-16): the default CanvasScaler is
+            // Constant Pixel Size, so 18-28 px prompt text stayed tiny on a large Game view.
+            // Scale with the screen against a 1280x720 reference (fonts are authored for that):
+            // 1080p draws 1.5x, 1440p 2x, 720p 1x. Match 0.5 = width and height count equally.
+            var scaler = canvasGo.AddComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<UnityEngine.UI.GraphicRaycaster>();
         }
 
