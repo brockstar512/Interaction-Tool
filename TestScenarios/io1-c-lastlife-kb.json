@@ -52,7 +52,7 @@
     },
     {
       "id": "IO-R-C3",
-      "text": "Re-run; pad Start joins P2; P2 Leave (pause item); K P1 -> GAME OVER; pad South -> no 'reclaimed' line, nothing spawns.",
+      "text": "Re-run; pad Start joins P2; P2 opens pause -> Leave; K P1 -> GAME OVER; pad START (not South: South now chooses on GAME OVER, Part F) -> no 'reclaimed' line, nothing spawns, GAME OVER stays.",
       "expectTags": [
         "[PlayerRoster]"
       ]
