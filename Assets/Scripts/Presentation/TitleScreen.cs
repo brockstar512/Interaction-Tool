@@ -28,6 +28,7 @@ namespace IT.Presentation
             {
                 Title = "SLIDING BLOCK",
                 Body = $"Save slot {SessionInfo.ActiveSlot} active.",
+                PadNavigable = true,   // IO.1 Part F
                 Options = new (string, System.Action)[]
                 {
                     ("Play", () => SceneManager.LoadScene(0)),   // through Boot — the branch decides continue-vs-fresh
@@ -73,6 +74,7 @@ namespace IT.Presentation
             {
                 Title = "SELECT SAVE SLOT",
                 Body = "Choose the active slot.",
+                PadNavigable = true,   // IO.1 Part F
                 Options = options,
             });
         }

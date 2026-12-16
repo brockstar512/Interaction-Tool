@@ -18,6 +18,11 @@ namespace IT.Presentation
         // option 0 after this many UNSCALED seconds (must run while paused).
         // 0 (default) = a normal prompt; no behavior change for existing callers.
         public float AutoDismissSeconds;
+        // IO.1 Part F (OQ-C3 ruled (i), opt-in per prompt): true = ANY gamepad's new dpad up/down
+        // or South press navigates this prompt (the pad that pressed; Gamepad.current is never
+        // read). false (default) = no change for existing callers. Set only by Title, the slot
+        // picker and GAME OVER (S-F1).
+        public bool PadNavigable;
     }
 
     // DQ-1(c): typed per-surface contracts. Surface 2 ships in this story; the

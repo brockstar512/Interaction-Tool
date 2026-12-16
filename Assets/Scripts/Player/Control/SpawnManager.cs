@@ -132,6 +132,7 @@ namespace IT.Player.Control
                             Title = "GAME OVER",
                             Body = "All players are out of lives.",
                             Priority = IT.Presentation.PromptPriority.GameOver,
+                            PadNavigable = true,   // IO.1 Part F
                             Options = new (string, System.Action)[]
                             {
                                 ("Continue", () =>

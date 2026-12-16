@@ -93,6 +93,17 @@ namespace IT.Presentation
         // Debug-menu R2: programmatic dismiss — closes the current prompt WITHOUT
         // invoking any option callback; the queue advances exactly as after a
         // choice (the F9 page-cycle's advance/close mechanism).
+        // IO.1 Part A: replace the CURRENT prompt in place (no close/reopen fade), only if it is
+        // still the caller's own request (the D-3 identity rule). Used by the pause menu to reshow
+        // after a cycle claim, which arrives from input routing, outside Choose. Returns false
+        // (nothing changed) if another prompt is current.
+        internal bool ReplaceCurrent(PromptRequest expected, PromptRequest next)
+        {
+            if (next == null || _current == null || !ReferenceEquals(_current, expected)) return false;
+            ShowNow(next);
+            return true;
+        }
+
         internal void DismissCurrent()
         {
             if (_current == null) return;
@@ -159,9 +170,33 @@ namespace IT.Presentation
             else if (kb.digit4Key.wasPressedThisFrame) Choose(3);
             else if (kb.digit5Key.wasPressedThisFrame) Choose(4);
 
+            if (_current == null) return;   // a digit choice closed the window
+
+            // IO.1 Part F (DD-F1, OQ-C3 ruled (i)): a PadNavigable prompt (Title, slot picker,
+            // GAME OVER) is driven by ANY gamepad's NEW dpad/South press: the pad that pressed,
+            // never Gamepad.current (a stale instance never presses, so it is never chosen).
+            // Evaluated BEFORE _navDevice (S-F2): GAME OVER over a keyboard-opened pause leaves
+            // _navDevice = keyboard, and the pad must still drive GAME OVER. Returns after acting,
+            // so a choice that shows the next prompt is not re-polled this frame (S-F3).
+            if (_current.PadNavigable)
+            {
+                if (_current.Options == null || _current.Options.Length == 0) return;
+                int n = _current.Options.Length;
+                foreach (var any in Gamepad.all)
+                {
+                    if (SeatedNow(any)) continue;   // a seat press is consumed (R6.3 rule)
+                    if (any.dpad.down.wasPressedThisFrame) { _highlight = (_highlight + 1) % n; RenderOptions(); return; }
+                    if (any.dpad.up.wasPressedThisFrame) { _highlight = (_highlight - 1 + n) % n; RenderOptions(); return; }
+                    if (any.buttonSouth.wasPressedThisFrame) { Choose(_highlight); return; }
+                }
+                return;
+            }
+
             // 4.6.2 R2 (DQ-6): opener-device navigation — dpad moves the
             // highlight, south selects. Only the routed device is polled.
-            if (_navDevice is UnityEngine.InputSystem.Gamepad pad && _current?.Options != null)
+            // IO.1 Part A (DD-A2, S-A3): skip the routed pad on the frame the roster seated it —
+            // the press that CLAIMED it in the P1 device cycle must not also pick a menu option.
+            if (_navDevice is UnityEngine.InputSystem.Gamepad pad && _current?.Options != null && !SeatedNow(pad))
             {
                 int count = _current.Options.Length;
                 if (count == 0) return;
@@ -183,9 +218,13 @@ namespace IT.Presentation
                 bool used = request.Options != null && i < request.Options.Length;
                 _optionRows[i].gameObject.SetActive(used);
                 if (used)
-                    _optionRows[i].text = $"{(_navDevice != null && i == _highlight ? "▶ " : "")}{i + 1}) {request.Options[i].label}";
+                    _optionRows[i].text = $"{((_navDevice != null || request.PadNavigable) && i == _highlight ? "▶ " : "")}{i + 1}) {request.Options[i].label}";
             }
         }
+
+        // IO.1: the roster's one-frame seat record (4.6.2 R6.3 MarkSeated). Read-only.
+        static bool SeatedNow(InputDevice device)
+            => IT.Player.Control.PlayerRoster.TryGetInstance()?.SeatedThisFrame(device) ?? false;
 
         // 4.6.1 R5 (DD7 + OQ-E): boot/restore notices POLL here because module
         // lifetime vs restore timing is unordered (ApplyLevelBaseline runs a frame

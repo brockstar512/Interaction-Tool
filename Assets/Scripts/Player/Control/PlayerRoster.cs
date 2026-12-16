@@ -126,7 +126,33 @@ namespace IT.Player.Control
             // boundary; the menu owns its own restore (GATE DEFAULT).
             if (ReferenceEquals(JoinPolicy, LockedJoinPolicy.Instance))
                 JoinPolicy = OpenJoinPolicy.Instance;
+            // IO.1 Part A (S-A4 belt): an armed cycle claim never outlives its scene-local menu.
+            DisarmCycleClaim();
         }
+
+        // IO.1 Part A (D-1, OQ-A1/DD-A2 ruled): the pause menu's keyboard→pad device cycle is
+        // PRESS-BASED. The menu ARMS a claim for P1; the first NEW press from an UNOWNED Gamepad
+        // claims P1 (RouteUnpairedActivity below). The pad that pressed is paired, so a stale
+        // Gamepad.all instance (the 12-13 D-1 cause) can never be chosen. The roster performs the
+        // claim and calls back; the menu does the preference, nav rebind and reshow (the
+        // roster never references Presentation). One-shot: cleared on claim, on disarm, and at
+        // every scene boundary (no unaudited survivor).
+        PlayerWrapper _claimTarget;
+        System.Action<InputDevice> _onClaimed;
+
+        internal void ArmCycleClaim(PlayerWrapper target, System.Action<InputDevice> onClaimed)
+        {
+            _claimTarget = target;
+            _onClaimed = onClaimed;
+        }
+
+        internal void DisarmCycleClaim()
+        {
+            _claimTarget = null;
+            _onClaimed = null;
+        }
+
+        internal bool CycleClaimArmed => _claimTarget != null;
 
         // 4.6.2 R3: the seam-fix's one write site (also used by R4's re-pair toggle) —
         // never maps an empty DeviceId (the R2 empty-guard discipline).
@@ -332,6 +358,31 @@ namespace IT.Player.Control
             foreach (var w in _wrappers)
                 if (w.OwnsDevice(device)) return;
 
+            // IO.1 Part A (OQ-A1 ruled): an ARMED cycle claim outranks the Suspended reconnect
+            // below — explicit intent beats implicit reconnect, for the arming menu only. Placed
+            // after OwnsDevice and BEFORE the Suspended branch, the Start filter, the policy gate
+            // (MenuGatePolicy would reject it) and the empty-roster guard (S-A1). Gamepad only.
+            // Any new press claims; the press is consumed (MarkSeated, S-A2) so it neither closes
+            // the menu (PauseMenu, S-D3) nor picks an option (ScreenPromptModule, S-A3).
+            if (_claimTarget is not null && device is Gamepad)
+            {
+                var target = _claimTarget;
+                var onClaimed = _onClaimed;
+                DisarmCycleClaim();   // one-shot
+                if (target != null && _wrappers.Contains(target) && target.State != WrapperState.Dead)
+                {
+                    target.RePair(device);
+                    BackfillDeviceMap(target);
+                    MarkSeated(device);
+                    Debug.Log($"[PlayerRoster] {target.PlayerId} cycle claim — device '{PlayerWrapper.DeriveDeviceId(device)}' (deviceId={device.deviceId})");
+                    onClaimed?.Invoke(device);
+                    return;
+                }
+                // §2.1 case 6: the target left, died or was destroyed while armed. Disarmed;
+                // this press routes normally below.
+                Debug.Log("[PlayerRoster] cycle claim dropped — target gone or dead");
+            }
+
             // Reconnect-priority: if any wrapper is suspended, re-pair it to this device
             // instead of spawning a new player (architecture D2).
             var suspended = _wrappers.Find(w => w.State == WrapperState.Suspended);
@@ -347,6 +398,15 @@ namespace IT.Player.Control
                 Debug.Log($"[PlayerRoster] {suspended.PlayerId} seated to device '{suspended.DeviceId}' (first-input / re-pair)");
                 return;
             }
+
+            // IO.1 Part C (DD-C1 + OQ-C2 + OQ-R1-1, owner-ruled): NO join into an EMPTY roster —
+            // fresh join AND reclaim, refused SILENTLY. An empty roster means Title (Quit to Title
+            // skips Boot, so the policy can be Open and PlayerPrefab is still wired) or the
+            // session GAME OVER screen: "the title screen must not spawn players". Placed after the
+            // armed claim and the Suspended branch (an empty roster has neither, S-C1). Boot and
+            // direct-play P1 registers in Awake before any input routes, so first-input seating
+            // (B-7a, B-8) never sees count 0.
+            if (_wrappers.Count == 0) return;
 
             // 4.6.2 R6.3 (ruling 1): FRESH joins need Start; everything above this line (the
             // Suspended re-pair, which is also P1's first-input seating) is any-new-press and
