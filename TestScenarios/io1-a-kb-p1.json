@@ -37,7 +37,7 @@
     },
     {
       "id": "IO-R-A1",
-      "text": "Move P1 to the pad with X\n1. KEYBOARD: Escape, choose P1 Input Device (number)\n2. Check: menu says to press a button on the pad\n3. PAD: press X\n4. Check: the pad moves the highlight and controls P1\nAfter marking: Stop",
+      "text": "Move P1 to the pad with X\n1. KEYBOARD: Escape, choose P1 Input Device (number)\n2. Check: menu says to press a button on the pad\n3. PAD: press X\n4. Check: the menu is still open\n5. Check: the pad moves the highlight and controls P1\nAfter marking: Stop",
       "expectTags": [
         "[Pause]",
         "[PlayerRoster]"
