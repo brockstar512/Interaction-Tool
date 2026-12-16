@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "id": "r5-forced-fail-max-gamepads",
+    "intent": "TS.1 R-5 proxy: maxGamepads 0 with one pad attached must fail loud and stop the scenario",
+    "bootPath": "direct",
+    "startScene": "Move and Slide sample",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "scene_entry"
+    ],
+    "maxGamepads": 0
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "",
+    "saveSlots": [],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "R-5",
+      "text": "Pad attached. Expect an on-screen failure prompt, a console error, an outcome-log assert with pass false, and the scenario stopped.",
+      "expectTags": [
+        "[Scenario]"
+      ]
+    }
+  ]
+}
