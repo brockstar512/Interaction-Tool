@@ -116,7 +116,6 @@ namespace IT.Presentation
                 {
                     var target = CycleTarget(roster, p1);
                     if (target == null) return;   // vanished between render and press
-                    LogCycleDiagnostic(roster, target);   // TEMPORARY (5.4 R6 sweep) — see below
                     var oldDevice = p1.PairedDevice;      // 5.4 R6 sweep fix: captured BEFORE RePair drops it
                     p1.RePair(target);            // Resume()s — the open menu's Update re-freezes (B-16 shape)
                     roster.BackfillDeviceMap(p1); // R3 seam fix's second caller
@@ -185,25 +184,6 @@ namespace IT.Presentation
             foreach (var pad in Gamepad.all)
                 if (OwnerOf(roster, pad) == null) return pad;
             return null;
-        }
-
-        // TEMPORARY DIAGNOSTIC (5.4 R6 sweep, owner-authorized) — REMOVE at the R7
-        // as-built rung, once the stale-instance vs duplicate-enumeration question is
-        // answered. Logs every Gamepad.all entry at cycle time (instance int id, serial-
-        // derived id, .added, owner) + the chosen target, so a stale/duplicate instance
-        // behind the post-cycle "join rejected" is visible. Note: CycleTarget does NOT
-        // filter on .added (LocationTransporter.cs:276 does) — deliberately unchanged here.
-        static void LogCycleDiagnostic(PlayerRoster roster, InputDevice target)
-        {
-            var sb = new System.Text.StringBuilder("[Pause][DIAG-TEMP] cycle: Gamepad.all =");
-            if (Gamepad.all.Count == 0) sb.Append(" (empty)");
-            foreach (var pad in Gamepad.all)
-            {
-                var owner = OwnerOf(roster, pad);
-                sb.Append($"\n  deviceId={pad.deviceId} id='{PlayerWrapper.DeriveDeviceId(pad)}' added={pad.added} owner={(owner != null ? owner.PlayerId : "none")}");
-            }
-            sb.Append($"\n  target: deviceId={target.deviceId} id='{PlayerWrapper.DeriveDeviceId(target)}' added={target.added}");
-            Debug.Log(sb.ToString());
         }
 
         void Close()

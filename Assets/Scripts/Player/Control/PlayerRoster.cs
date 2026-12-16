@@ -366,11 +366,7 @@ namespace IT.Player.Control
             if (!(JoinPolicy?.AllowJoin(device) ?? true))
             {
                 if (!isStartPress) return;   // 4.6.2 R6.3: rejects are LOUD only on Start (a returning device's other buttons stay silent)
-                // TEMPORARY (5.4 R6 sweep, owner-authorized): the " (deviceId=N)" field pairs this
-                // warn with PauseMenu's [Pause][DIAG-TEMP] instance list — the serial alone cannot
-                // tell two InputDevice instances apart. REMOVE the field at the 5.4 R7 as-built
-                // rung (same rung as the DIAG line), restoring the pre-change text exactly.
-                Debug.LogWarning($"[PlayerRoster] join rejected — policy locked; device '{PlayerWrapper.DeriveDeviceId(device)}' (deviceId={device.deviceId}) ignored.");
+                Debug.LogWarning($"[PlayerRoster] join rejected — policy locked; device '{PlayerWrapper.DeriveDeviceId(device)}' ignored.");
                 ShowRejectToast("Can't join right now.");   // 4.6.2 R5 (OQ-F(i))
                 return;
             }
