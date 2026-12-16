@@ -78,11 +78,55 @@ namespace IT.Testing
             Write(sb.Append('}').ToString());
         }
 
+        // TS.2: one result line per row key press (DD3). tagHits = how many captured lines in the
+        // row's window carried each expectTag: evidence presence, not a verdict.
+        public static void Row(string id, string result, int startFrame, int endFrame,
+                               System.Collections.Generic.Dictionary<string, int> tagHits)
+        {
+            var sb = new StringBuilder("{\"kind\":\"row\"");
+            Field(sb, "id", id);
+            Field(sb, "result", result);
+            sb.Append(",\"startedFrame\":").Append(startFrame).Append(",\"endedFrame\":").Append(endFrame);
+            sb.Append(",\"tagHits\":{");
+            bool first = true;
+            foreach (var kv in tagHits)
+            {
+                if (!first) sb.Append(',');
+                first = false;
+                sb.Append('"').Append(Esc(kv.Key)).Append("\":").Append(kv.Value);
+            }
+            sb.Append('}');
+            Stamp(sb);
+            Write(sb.Append('}').ToString());
+        }
+
+        // TS.2 (OQ-4 (b) ruled): an undo appends; the reader takes the LAST result per row.
+        public static void RowUndo(string id)
+        {
+            var sb = new StringBuilder("{\"kind\":\"rowUndo\"");
+            Field(sb, "id", id);
+            Stamp(sb);
+            Write(sb.Append('}').ToString());
+        }
+
+        public static void RowsSummary(int pass, int fail, int skip, int rows)
+        {
+            var sb = new StringBuilder("{\"kind\":\"rowsSummary\"");
+            sb.Append(",\"pass\":").Append(pass).Append(",\"fail\":").Append(fail)
+              .Append(",\"skip\":").Append(skip).Append(",\"rows\":").Append(rows);
+            Stamp(sb);
+            Write(sb.Append('}').ToString());
+        }
+
+        // TS.2: every line the log captures is also offered to the guided-rows tag counter.
+        public static event Action<string> LineCaptured;
+
         static void OnLog(string condition, string stackTrace, LogType type)
         {
             if (_writing || _writer == null) return;
             bool tagged = condition != null && condition.StartsWith("[");
             if (!tagged && type == LogType.Log) return;
+            LineCaptured?.Invoke(condition);
             var sb = new StringBuilder("{\"kind\":\"log\"");
             Field(sb, "type", type.ToString());
             Field(sb, "text", condition);

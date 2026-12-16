@@ -14,7 +14,7 @@ namespace IT.Testing
     // TS.1 R3 (DD2/DD3/DD5 + OQ-2/4/7, owner-ruled 2026-12-14): the JSON scenario loader.
     // SETUP ONLY: it puts the game into a declared state, checks fixtures, and records the
     // sitting (DD10). PASS/FAIL stays the owner's call. Rows are text only (OQ-8(a)); TS.2
-    // displays them.
+    // shows them on screen and records the owner's per-row result (GuidedRows).
     //
     // GATES: this file compiles only in the Editor / development builds (DD2), and the pointer
     // file is read only in the Editor (OQ-2(b)). An empty/missing TestScenarios/active.txt =
@@ -42,13 +42,20 @@ namespace IT.Testing
             var root = ScenarioPaths.ScenariosDir;
             var pointer = Path.Combine(root, "active.txt");
             if (!File.Exists(pointer)) return;                      // INERT
-            var name = File.ReadAllText(pointer).Trim();
+            // TS.2 (OQ-1 (b) ruled): line 1 = scenario file; optional line 2 = "row=<id>" (start row).
+            var lines = File.ReadAllLines(pointer);
+            var name = lines.Length > 0 ? lines[0].Trim() : "";
             if (string.IsNullOrEmpty(name)) return;                 // INERT
-            Begin(root, name);
+            string startRow = null;
+            if (lines.Length > 1 && lines[1].Trim().StartsWith("row="))
+                startRow = lines[1].Trim().Substring(4).Trim();
+            Begin(root, name, startRow);
 #endif
         }
 
-        static void Begin(string root, string fileName)
+        static GuidedRows _rows;
+
+        static void Begin(string root, string fileName, string startRow)
         {
             Active = true;
             _stopped = false;
@@ -69,6 +76,10 @@ namespace IT.Testing
             if (string.IsNullOrEmpty(_s.meta.id)) _s.meta.id = Path.GetFileNameWithoutExtension(fileName);
 
             OutcomeLog.Open(Path.Combine(root, "Logs"), _s.meta.id);
+
+            // TS.2: the on-screen rows (overlay on the DDOL host; rows start at setup complete).
+            _rows = _host.gameObject.AddComponent<GuidedRows>();
+            _rows.Init(_s, startRow);
 
             // OQ-4(b): redirect ALL save IO into the sandbox FIRST, so even a stopped scenario can
             // never write a real save. Wiped per start unless meta.keepSandbox (OQ-R1-4).
@@ -196,6 +207,7 @@ namespace IT.Testing
 
             Debug.Log($"[Scenario] setup complete — {_s.rows.Count} row(s) in the outcome log header; the owner observes.");
             OutcomeLog.Event("setup complete");
+            if (_rows != null) _rows.BeginRows();   // TS.2: rows on screen from here
         }
 
         static PlayerWrapper FindP1()
@@ -224,6 +236,7 @@ namespace IT.Testing
             Debug.LogError($"[Scenario] FIXTURE FAIL '{name}': {detail} — scenario STOPPED (no further declared state applied).");
             OutcomeLog.Assert(name, false, detail);
             OutcomeLog.Event("scenario stopped");
+            if (_rows != null) _rows.ShowStopped(name);
             if (_host != null) _host.StartCoroutine(ShowFailPrompt(name, detail));
         }
 
@@ -241,12 +254,23 @@ namespace IT.Testing
                     {
                         Title = "SCENARIO FIXTURE FAILED",
                         Body = $"{name}: {detail}\n\nThe scenario stopped. See the outcome log.",
-                        Options = new (string, Action)[] { ("OK", () => { }) },
+                        // TS.2 (ADDED ruling): a fixture failure EXITS Play instead of carrying on in
+                        // whatever scene the Editor had open. The prompt stays until read.
+                        Options = new (string, Action)[] { ("OK — exit Play", ExitPlay) },
                     });
                     yield break;
                 }
                 yield return null;
             }
+            ExitPlay();   // no prompt surface appeared: the LogError + outcome log stand; leave Play
+        }
+
+        static void ExitPlay()
+        {
+            Debug.Log("[Scenario] exiting Play mode after the fixture failure");
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.ExitPlaymode();
+#endif
         }
 
         static string OutcomeSafe(string id)
