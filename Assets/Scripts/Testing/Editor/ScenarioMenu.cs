@@ -33,7 +33,11 @@ namespace IT.Testing.EditorTools
         {
             var dir = ScenarioPaths.ScenariosDir;
             var pointer = Path.Combine(dir, "active.txt");
-            var name = File.Exists(pointer) ? File.ReadAllText(pointer).Trim() : "";
+            // TS.2 (OQ-1 (b)): line 1 is the scenario file; an optional line 2 "row=<id>" is the
+            // runtime runner's start row (ScenarioRunner.Init) and is ignored here. Reading the
+            // whole file broke Play as soon as line 2 was present (fix 2026-12-16).
+            var lines = File.Exists(pointer) ? File.ReadAllLines(pointer) : new string[0];
+            var name = lines.Length > 0 ? lines[0].Trim() : "";
             if (string.IsNullOrEmpty(name))
             {
                 Debug.LogWarning($"[Scenario] no active scenario — write a file name into {pointer}");
