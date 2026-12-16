@@ -30,31 +30,41 @@
   },
   "rows": [
     {
-      "id": "IO-R-C2/F3",
-      "text": "K (not paused). GAME OVER: pad Start -> nothing spawns, no warn, no toast. Pad dpad moves the marker; South on Continue -> reload through Boot (mercy). If K only respawns, press K again.",
+      "id": "IO-R-C2+F3",
+      "text": "K (press again if it only respawns). On GAME OVER: pad Start -> nothing spawns, no warn, no toast. Dpad moves the marker; South on Continue -> reload through Boot (mercy). After the reload, F12 the rest of this Play and restart with row=IO-R-C1+F1+F2.",
       "expectTags": [
+        "[SpawnManager]",
+        "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "IO-R-C1+F1+F2",
+      "text": "(row=IO-R-C1+F1+F2) K; pad picks Quit to Title. In Title: pad Start -> nothing. Dpad moves the marker; South on 'Select Save Slot', pick slot 2: '[SaveLoad] ActiveSlot <- 2 (picker chose 2)', menu reshows, Play NOT also picked. South on Play: '[SaveLoad] loading slot 2'.",
+      "expectTags": [
+        "[SaveLoad]",
+        "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "IO-R-D3+F3b",
+      "text": "Restart with row=IO-R-D3+F3b. Escape (keyboard pause); K. GAME OVER replaces pause: Start and Escape do nothing (no 'closed by'). The PAD drives GAME OVER. Continue: world moves at normal speed.",
+      "expectTags": [
+        "[Pause]",
         "[SpawnManager]"
       ]
     },
     {
-      "id": "IO-R-C1/F1/F2",
-      "text": "Re-run; K; on GAME OVER pick Quit to Title with the pad. In Title: pad Start and pad South -> no 'joined', no warn, no toast, no player. Dpad moves the marker; South on 'Select Save Slot' -> pick slot 2 -> '[SaveLoad] ActiveSlot <- 2 (picker chose 2)', menu reshows, Play NOT also picked. South on Play -> '[SaveLoad] loading slot N'.",
-      "expectTags": [
-        "[SaveLoad]"
-      ]
-    },
-    {
-      "id": "IO-R-D3/F3b",
-      "text": "Re-run; Escape (keyboard pause); K. GAME OVER replaces pause: Start and Escape do nothing (no 'closed by'). The PAD navigates GAME OVER (keyboard opened the pause). Continue -> world moves at normal speed.",
-      "expectTags": [
-        "[Pause]"
-      ]
-    },
-    {
       "id": "IO-R-C3",
-      "text": "Re-run; pad Start joins P2; P2 opens pause -> Leave; K P1 -> GAME OVER; pad START (not South: South now chooses on GAME OVER, Part F) -> no 'reclaimed' line, nothing spawns, GAME OVER stays.",
+      "text": "Restart with row=IO-R-C3. Pad Start joins P2; P2 opens pause -> Leave; K -> GAME OVER; pad START (not South) -> no 'reclaimed' line, nothing spawns, GAME OVER stays.",
       "expectTags": [
         "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "REGRESSION",
+      "text": "Glance: B-6 (Title refuses on both paths), B-10 (GAME OVER = Continue + Quit), H-3 game-over half (HUD under a pad Continue), A-7 (slot picker).",
+      "expectTags": [
+        "[SaveLoad]"
       ]
     }
   ]

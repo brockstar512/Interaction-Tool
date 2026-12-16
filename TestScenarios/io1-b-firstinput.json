@@ -21,14 +21,14 @@
   "rows": [
     {
       "id": "IO-R-B2",
-      "text": "Press a pad button first: 'P1 seated to device ... (first-input / re-pair)'. Unplug the pad: 'P1 lost device ... suspending'. Press a keyboard key: 'P1 seated to device 'Keyboard' (first-input / re-pair)'; P1 walks on the keyboard.",
+      "text": "Press a PAD button first: 'P1 seated to device ... (first-input / re-pair)'. Unplug: 'P1 lost device ... suspending'. Press a keyboard key: 'P1 seated to device 'Keyboard' (first-input / re-pair)'; P1 walks on the keyboard. Then RESTART THE EDITOR.",
       "expectTags": [
         "[PlayerRoster]"
       ]
     },
     {
-      "id": "B-8 / re-run 4",
-      "text": "Re-run; pad press seats P1 on the pad (one wrapper). Then keyboard Escape does nothing (unowned). Start on the pad opens pause on a later frame.",
+      "id": "B-8+rerun4",
+      "text": "Restart with row=B-8+rerun4. Pad press seats P1 (one wrapper). Keyboard Escape does nothing (unowned). Pad Start on a later frame opens pause.",
       "expectTags": [
         "[PlayerRoster]",
         "[Pause]"

@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "id": "sv2-sword-whip",
+    "intent": "SV-2 fix (Unity 4ac95ae): a held sword and whip are captured on save and restored on a load through Boot. PB1Test (LevelConfig inventory = CarryOver; Move and Slide is Fresh for inventory and would hide the result).",
+    "bootPath": "bootstrap",
+    "startScene": "PB1Test",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": true,
+    "markers": [],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "PB1Test",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 3,
+            "lives": 1,
+            "items": [
+              {
+                "itemType": "sword",
+                "instanceState": ""
+              },
+              {
+                "itemType": "whip",
+                "instanceState": ""
+              }
+            ],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "SV2-PRE",
+      "text": "PREREQUISITE (owner, Inspector, once): PB1Test's PlayerStateDebugHarness '_itemPrefabs' table needs two rows: key 'sword' -> Prefabs/Interactable/Items/SwordItem.prefab, key 'whip' -> Prefabs/Interactable/Items/WhipItem.prefab. Without them the load skips both ('[ItemStateRegistry] ... skipped'). F10 when present.",
+      "expectTags": [
+        "[ItemStateRegistry]"
+      ]
+    },
+    {
+      "id": "SV2-1 load",
+      "text": "Boot loaded the sandbox slot (sword + whip). Expect '[SpawnState] P1 <- ... inv:2(DTO)' and both items in P1's inventory (cycle items). No '[ItemStateRegistry]' warning.",
+      "expectTags": [
+        "[SpawnState]",
+        "[ItemStateRegistry]"
+      ]
+    },
+    {
+      "id": "SV2-2 save",
+      "text": "Press S. Expect '[SaveLoad] saved (debug-key: ...)' and NO '[ItemStateRegistry] Item 'SwordItem' / 'WhipItem' has no registration' warning (that warning is the SV-2 bug). tagHits for [ItemStateRegistry] should be 0.",
+      "expectTags": [
+        "[SaveLoad]",
+        "[ItemStateRegistry]"
+      ]
+    },
+    {
+      "id": "SV2-3 reload",
+      "text": "K until GAME OVER (one life), then Continue: Boot reloads the file S just wrote. Expect '[SpawnState] P1 <- ... inv:2(DTO)' again, sword and whip present. That proves both were captured.",
+      "expectTags": [
+        "[SpawnState]",
+        "[SaveLoad]"
+      ]
+    }
+  ]
+}
