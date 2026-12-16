@@ -43,8 +43,12 @@ namespace IT.Items
             { typeof(KeyItem),       i => ((KeyItem)i).keyType == GameUtilities.KeyTypes.MasterKey ? "masterkey" : "key" },
             { typeof(BellItem),      _ => "bell" },
             { typeof(PlankItem),     _ => "plank" },
-            { typeof(SwordItem),     _ => "sword" },
-            { typeof(WhipItem),      _ => "whip" },
+            // SV-2 (owner-authorized fix 2026-12-16): FULLY QUALIFIED. Inside `namespace IT.Items`
+            // the unqualified names bound to the unused stubs IT.Items.SwordItem / WhipItem
+            // (Items/Sword, Items/Whip), not the Weapons classes every prefab uses, so a held
+            // sword or whip was never captured ("has no registration"). Keys unchanged.
+            { typeof(IT.Items.Weapons.SwordItem), _ => "sword" },
+            { typeof(IT.Items.Weapons.WhipItem),  _ => "whip" },
             { typeof(IT.Items.GrapplingHook.GrapplingHook), _ => "grappling" },
         };
 
