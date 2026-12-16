@@ -61,11 +61,8 @@
     },
     {
       "id": "IO-R-A4c1",
-      "text": "An unplugged player keeps their pad\n1. PAD: Start (P2 joins)\n2. Unplug the pad\n3. KEYBOARD: Escape, choose P1 Input Device (number)\n4. Replug the same pad\n5. Check: P2 has the pad back. P1 did not take it\n6. KEYBOARD: Resume\nAfter marking: Stop, restart the editor",
-      "expectTags": [
-        "[PlayerRoster]",
-        "[Pause]"
-      ]
+      "text": "Closed without running (needs a second pad). Skip it (press \\ or F12)",
+      "expectTags": []
     },
     {
       "id": "IO-R-A5",
