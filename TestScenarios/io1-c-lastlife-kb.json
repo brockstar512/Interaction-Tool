@@ -31,7 +31,7 @@
   "rows": [
     {
       "id": "IO-R-C2+F3",
-      "text": "K (press again if it only respawns). On GAME OVER: pad Start -> nothing spawns, no warn, no toast. Dpad moves the marker; South on Continue -> reload through Boot (mercy). After the reload, F12 the rest of this Play and restart with row=IO-R-C1+F1+F2.",
+      "text": "Game over: no joining, and the pad drives the screen\n1. KEYBOARD: K (again if P1 only respawns)\n2. PAD: Start. Check: nobody spawns and no prompt shows\n3. PAD: d-pad. Check: the marker moves\n4. PAD: X on Continue. Check: the game reloads\nAfter marking: Stop",
       "expectTags": [
         "[SpawnManager]",
         "[PlayerRoster]"
@@ -39,7 +39,7 @@
     },
     {
       "id": "IO-R-C1+F1+F2",
-      "text": "(row=IO-R-C1+F1+F2) K; pad picks Quit to Title. In Title: pad Start -> nothing. Dpad moves the marker; South on 'Select Save Slot', pick slot 2: '[SaveLoad] ActiveSlot <- 2 (picker chose 2)', menu reshows, Play NOT also picked. South on Play: '[SaveLoad] loading slot 2'.",
+      "text": "Title: no joining, and the pad drives the menu\n1. KEYBOARD: K until game over\n2. PAD: choose Quit to Title\n3. PAD: Start. Check: nobody spawns\n4. PAD: X on Select Save Slot, pick slot 2\n5. Check: the menu comes back and Play did not fire\n6. PAD: X on Play. Check: the game loads\nAfter marking: Stop",
       "expectTags": [
         "[SaveLoad]",
         "[PlayerRoster]"
@@ -47,7 +47,7 @@
     },
     {
       "id": "IO-R-D3+F3b",
-      "text": "Restart with row=IO-R-D3+F3b. Escape (keyboard pause); K. GAME OVER replaces pause: Start and Escape do nothing (no 'closed by'). The PAD drives GAME OVER. Continue: world moves at normal speed.",
+      "text": "Game over on top of a pause\n1. KEYBOARD: Escape (pause)\n2. KEYBOARD: K\n3. Check: game over replaces the pause\n4. PAD: Start, then KEYBOARD: Escape. Check: nothing closes\n5. PAD: choose Continue\n6. Check: the world moves at normal speed\nAfter marking: Stop",
       "expectTags": [
         "[Pause]",
         "[SpawnManager]"
@@ -55,14 +55,14 @@
     },
     {
       "id": "IO-R-C3",
-      "text": "Restart with row=IO-R-C3. Pad Start joins P2; P2 opens pause -> Leave; K -> GAME OVER; pad START (not South) -> no 'reclaimed' line, nothing spawns, GAME OVER stays.",
+      "text": "A player who left cannot rejoin at game over\n1. PAD: Start (P2 joins)\n2. PAD: Start, choose Leave\n3. KEYBOARD: K until game over\n4. PAD: press Start (not X)\n5. Check: nobody spawns and game over stays up\nAfter marking: Stop",
       "expectTags": [
         "[PlayerRoster]"
       ]
     },
     {
       "id": "REGRESSION",
-      "text": "Glance: B-6 (Title refuses on both paths), B-10 (GAME OVER = Continue + Quit), H-3 game-over half (HUD under a pad Continue), A-7 (slot picker).",
+      "text": "Look-over\n1. Game over showed Continue and Quit\n2. The HUD looked right after a pad Continue\n3. The slot picker worked\nMark pass if nothing looked odd, then Stop",
       "expectTags": [
         "[SaveLoad]"
       ]

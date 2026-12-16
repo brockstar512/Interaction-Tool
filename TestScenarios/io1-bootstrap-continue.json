@@ -40,7 +40,7 @@
   "rows": [
     {
       "id": "B-15",
-      "text": "First KEYBOARD press seats P1. Escape -> cycle -> arm -> pad South claims ('preference saved (gamepad)'). Resume. K -> GAME OVER -> pad picks Continue: 'session reset ...' then 'P1 seated to device '<pad>' (session preference 'gamepad')'. Pause closed after reload.",
+      "text": "The device choice survives Continue\n1. KEYBOARD: press a key (P1 seats)\n2. KEYBOARD: Escape, choose P1 Input Device (number)\n3. PAD: press X, then choose Resume\n4. KEYBOARD: K until game over\n5. PAD: choose Continue\n6. Check: P1 is on the pad at once and no pause is open\nAfter marking: Stop",
       "expectTags": [
         "[Pause]",
         "[PlayerRoster]"
@@ -48,7 +48,7 @@
     },
     {
       "id": "B-3",
-      "text": "Restart with row=B-3. Escape; K -> GAME OVER over pause -> Continue -> the world moves (timeScale 1).",
+      "text": "Game over while paused, then Continue\n1. KEYBOARD: Escape (pause)\n2. KEYBOARD: K\n3. Check: game over replaces the pause\n4. Choose Continue\n5. Check: the world moves at normal speed\nAfter marking: Stop",
       "expectTags": [
         "[Pause]"
       ]

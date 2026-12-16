@@ -21,7 +21,7 @@
   "rows": [
     {
       "id": "IO-R-B1",
-      "text": "Pad Start joins P2. Unplug the pad. Expect 'P2 lost device ... suspending' + '[PlayerWrapper] P2 suspended'. Replug: 'P2 regained device ... resuming'; P2 moves at once. Then RESTART THE EDITOR.",
+      "text": "Unplug suspends a player\n1. PAD: Start (P2 joins)\n2. Unplug the pad\n3. Replug the pad\n4. Check: P2 moves straight away\nAfter marking: Stop, restart the editor",
       "expectTags": [
         "[PlayerRoster]",
         "[PlayerWrapper]"
@@ -29,7 +29,7 @@
     },
     {
       "id": "IO-R-B3",
-      "text": "(row=IO-R-B3) Pad Start joins P2. Escape (pause). Unplug: 'P2 lost ... suspending' with the menu open. Replug: regain; P2 still frozen; menu open. Resume thaws. Then RESTART THE EDITOR.",
+      "text": "Unplug while paused\n1. PAD: Start (P2 joins)\n2. KEYBOARD: Escape (pause)\n3. Unplug the pad, then replug it\n4. Check: menu still open, P2 still frozen\n5. KEYBOARD: Resume. Check: P2 moves\nAfter marking: Stop, restart the editor",
       "expectTags": [
         "[PlayerRoster]",
         "[Pause]"
@@ -37,7 +37,7 @@
     },
     {
       "id": "IO-R-A1",
-      "text": "(row=IO-R-A1) Escape, choose 'P1 Input Device' with its digit. Expect 'cycle armed' and the body line. Press SOUTH on the pad: 'P1 cycle claim ... (deviceId=N)', 'disarmed (claimed)', 'preference saved (gamepad)'. That South picked NO option. The pad moves the marker and picks Resume. P1 walks on the pad.",
+      "text": "Move P1 to the pad with X\n1. KEYBOARD: Escape, choose P1 Input Device (number)\n2. Check: menu says to press a button on the pad\n3. PAD: press X\n4. Check: the pad moves the highlight and controls P1\nAfter marking: Stop",
       "expectTags": [
         "[Pause]",
         "[PlayerRoster]"
@@ -45,7 +45,7 @@
     },
     {
       "id": "IO-R-A2",
-      "text": "Stop Play; restart this scenario with row=IO-R-A2. Arm as in A1, claim with START. Claim line; menu stays OPEN (no 'closed by'). A second Start: 'closed by ... (Start/Escape)'.",
+      "text": "Move P1 to the pad with Start\n1. KEYBOARD: Escape, choose P1 Input Device (number)\n2. PAD: press Start\n3. Check: the pad controls P1 and the menu is still open\n4. PAD: press Start again\n5. Check: the menu closes\nAfter marking: Stop",
       "expectTags": [
         "[Pause]",
         "[PlayerRoster]"
@@ -53,7 +53,7 @@
     },
     {
       "id": "IO-R-A3",
-      "text": "Restart with row=IO-R-A3. Arm, then Resume with its digit, pad untouched: 'disarmed (resume)'. Then pad Start: a normal P2 join, no claim line.",
+      "text": "Cancel the move\n1. KEYBOARD: Escape, choose P1 Input Device (number)\n2. KEYBOARD: choose Resume (number). Do not touch the pad\n3. PAD: press Start\n4. Check: the pad joins as P2. It does not take P1\nAfter marking: Stop",
       "expectTags": [
         "[Pause]",
         "[PlayerRoster]"
@@ -61,7 +61,7 @@
     },
     {
       "id": "IO-R-A4c1",
-      "text": "Restart with row=IO-R-A4c1. Pad Start joins P2. Unplug. Escape; arm the cycle; replug the SAME pad: 'P2 regained', NO claim line, still armed. Resume: 'disarmed (resume)'. Then RESTART THE EDITOR.",
+      "text": "An unplugged player keeps their pad\n1. PAD: Start (P2 joins)\n2. Unplug the pad\n3. KEYBOARD: Escape, choose P1 Input Device (number)\n4. Replug the same pad\n5. Check: P2 has the pad back. P1 did not take it\n6. KEYBOARD: Resume\nAfter marking: Stop, restart the editor",
       "expectTags": [
         "[PlayerRoster]",
         "[Pause]"
@@ -69,12 +69,12 @@
     },
     {
       "id": "IO-R-A5",
-      "text": "OPTIONAL, only if stale instances reproduce (Bluetooth on then off, no restart). Run WITHOUT a scenario (DD11 would stop it): record the result in your report and SKIP this row here.",
+      "text": "Optional step. Skip it (press \\ or F12)",
       "expectTags": []
     },
     {
       "id": "IO-R-D5",
-      "text": "(row=IO-R-D5) Escape (pad unowned). Pad Start: B-5 reject warn + toast; menu stays open; no 'closed by'. Resume.",
+      "text": "A pad that has not joined cannot close the pause\n1. KEYBOARD: Escape (pad not joined yet)\n2. PAD: press Start\n3. Check: a can't-join prompt shows and the menu stays open\n4. KEYBOARD: Resume\nKeep playing after marking",
       "expectTags": [
         "[PlayerRoster]",
         "[Pause]"
@@ -82,26 +82,26 @@
     },
     {
       "id": "IO-R-D1",
-      "text": "Pad Start joins P2. P2 Start opens pause. P2 Start again: 'closed by '<pad>' (Start/Escape)' then 'closed - timeScale restored to 1'.",
+      "text": "Start closes the pause\n1. PAD: Start (P2 joins)\n2. PAD: Start (pause opens)\n3. PAD: Start again\n4. Check: the pause closes and both players move\nKeep playing after marking",
       "expectTags": [
         "[Pause]"
       ]
     },
     {
       "id": "IO-R-D2",
-      "text": "P2 Start opens pause. P1 Escape: 'closed by 'Keyboard' (Start/Escape)'.",
+      "text": "Escape closes the pause\n1. PAD: Start (pause opens)\n2. KEYBOARD: Escape\n3. Check: the pause closes\nKeep playing after marking",
       "expectTags": [
         "[Pause]"
       ]
     },
     {
       "id": "IO-R-F4",
-      "text": "During play: unowned-pad toast is not producible now (pad is P2) - skip that part. F9 debug menu: the pad chooses nothing, no marker. P2 walks with the dpad and Interacts with South.",
+      "text": "The debug menu ignores the pad\n1. KEYBOARD: F9 (debug menu)\n2. PAD: move the stick and press X\n3. Check: nothing in the debug menu is chosen. P2 just walks\nKeep playing after marking",
       "expectTags": []
     },
     {
       "id": "REGRESSION",
-      "text": "Glance: B-2 (pad-opened pause, pad navigates, digits still select), B-4/B-13 (reject toast while paused auto-dismisses), debug-menu D-1/D-3, pad join in gameplay.",
+      "text": "Look-over\n1. PAD: Start (pause), move the highlight with the d-pad\n2. KEYBOARD: choose Resume (number)\n3. Check: prompts are a readable size and nothing looked odd\nAfter marking: Stop",
       "expectTags": [
         "[Pause]",
         "[PlayerRoster]"
