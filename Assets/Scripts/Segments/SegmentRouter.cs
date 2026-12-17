@@ -135,6 +135,16 @@ namespace IT.Segments
             if (maybe == null) return;                 // not a real edge (None) — defensive
             var edge = maybe.Value;
 
+            // Story 5.5 R5 (R-TRIGGER narrowed, owner-ruled 2026-12-16): the multi-player trigger rule
+            // lives in the seam. Only an ACTIVE player's crossing triggers a non-Seamless edge; a
+            // Suspended/Dead body across it triggers nothing — no dispatch AND no lock refusal — and
+            // the seam catches it up to the group. The router's only 5.5 change.
+            if (edge.behavior != EdgeBehavior.Seamless)
+            {
+                var policy = IT.Boot.SystemsRoot.Instance?.EdgePolicy;
+                if (policy != null && !policy.Admit(c, edge.behavior)) return;
+            }
+
             // Story 5.3 lock gate (spec DD3): ONE guard ahead of the dispatch switch, so every
             // non-Seamless behaviour — including future ones — is gated; Seamless never reaches it
             // (nothing to gate, Ruling A). Refusal must precede dispatch: an event can't be un-fired.

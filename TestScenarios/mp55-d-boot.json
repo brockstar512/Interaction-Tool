@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "id": "mp55-d-boot",
+    "intent": "Story 5.5 re-runs: NFR-11 bootable (5.4 R-15, 5.2 V13) through Boot with a sandboxed save in MP55EdgeA; config keys read at boot (OQ-3 tuning without a recompile).",
+    "bootPath": "bootstrap",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      ""
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "MP55EdgeA",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 3,
+            "lives": 3,
+            "items": [],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "MP-RB-1",
+      "text": "The game boots into the test scene\n1. Wait for the scene to load\n2. Check: P1 stands in MP55EdgeA and walks on the keyboard\nKeep playing after marking",
+      "expectTags": [
+        "[SaveLoad]",
+        "[GameConfig]"
+      ]
+    },
+    {
+      "id": "MP-RB-2",
+      "text": "Trail values change without a recompile\n1. Stop. In StreamingAssets/Config/game-settings.json set catchUpSpacing to 2\n2. Play the scenario again. PAD: Start (P2 joins)\n3. KEYBOARD: walk P1 right into Segment B\n4. Check: P2 appears clearly further behind P1 than in MP-R-1\n5. Stop. Set catchUpSpacing back to 0.75\nAfter marking: Stop",
+      "expectTags": [
+        "[GameConfig]",
+        "[EdgePolicy]"
+      ]
+    }
+  ]
+}

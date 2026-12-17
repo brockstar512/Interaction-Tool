@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "id": "mp55-c-respawn-regression",
+    "intent": "Story 5.5 re-runs: 5.4 R-13 (a normal respawn lands on the default marker's own point, not a child point, not a named marker) and PB.4 L1 (four-death sequence, lives = remaining respawns). P1 alone on the KEYBOARD, three lives.",
+    "bootPath": "direct",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      ""
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": true,
+    "p1": {
+      "playerId": "P1",
+      "deviceId": "",
+      "wrapperState": 0,
+      "currentHealth": 3,
+      "lives": 3,
+      "items": [],
+      "currentItemIndex": 0,
+      "activeStatuses": []
+    }
+  },
+  "rows": [
+    {
+      "id": "MP-RR-13",
+      "text": "A normal respawn lands on the default marker\n1. KEYBOARD: walk P1 into Segment C\n2. KEYBOARD: K\n3. Check: P1 comes back on the default marker in Segment A (its centre point, not a child point)\nKeep playing after marking",
+      "expectTags": [
+        "[SpawnManager]"
+      ]
+    },
+    {
+      "id": "MP-RR-L1",
+      "text": "Four deaths: three respawns, then game over\n1. KEYBOARD: K. Check: P1 comes back, HUD shows 2 lives\n2. KEYBOARD: K. Check: P1 comes back, HUD shows 1 life\n3. KEYBOARD: K. Check: P1 comes back, HUD shows 0 lives\n4. KEYBOARD: K. Check: game over shows and P1 does not come back\nAfter marking: Stop",
+      "expectTags": [
+        "[SpawnManager]"
+      ]
+    }
+  ]
+}

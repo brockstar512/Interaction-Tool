@@ -65,12 +65,17 @@ namespace IT.Segments
 
             var roster = PlayerRoster.TryGetInstance();
             if (roster != null) roster.PlayerLeft += Forget;
+
+            // R5: Slide catch-up. SegmentRouter is added before this component (SystemsRoot.Create).
+            _router = SegmentRouter.TryGetInstance();
+            if (_router != null) _router.SlideRequested += OnSlideRequested;
         }
 
         void OnDestroy()
         {
             var roster = PlayerRoster.TryGetInstance();
             if (roster != null) roster.PlayerLeft -= Forget;
+            if (_router != null) _router.SlideRequested -= OnSlideRequested;
         }
 
         void Forget(PlayerWrapper w)
@@ -219,6 +224,188 @@ namespace IT.Segments
             return true;
         }
 
+        // ─── trigger rule + catch-up (R5) ──────────────────────────────────────────
+
+        /// <summary>
+        /// Fired when a Slide's catch-up has finished (every lagging player placed, or walked in):
+        /// (from, to, edge, leader). Epic 6 Story 6.3 pans on this — the camera consumes the seam
+        /// rather than re-implementing MP logic (C-G). No subscriber in v1 (logged).
+        /// </summary>
+        public event System.Action<SegmentBounds, SegmentBounds, SegmentEdge, PlayerWrapper> SlideResolved;
+
+        SegmentRouter _router;
+
+        // One pending catch-up: place `who` near `leader` (trail, then fallbacks). Slide jobs share a
+        // slide id and are restricted to the destination segment until the timeout.
+        class CatchUpJob
+        {
+            public PlayerWrapper who;
+            public PlayerWrapper leader;     // null = resolve to the nearest Active player each try
+            public SegmentBounds inside;     // Slide destination (null = no restriction)
+            public float started;
+            public int slideId;              // 0 = not a slide (non-Active catch-up)
+            public string reason;
+        }
+        readonly List<CatchUpJob> _jobs = new();
+
+        // The slide currently resolving (OQ-1). 0 = none.
+        int _slideId;
+        int _nextSlideId = 1;
+        SegmentBounds _slideFrom, _slideTo;
+        SegmentEdge _slideEdge;
+        PlayerWrapper _slideLeader;
+
+        /// <summary>
+        /// R-TRIGGER (narrowed, owner-ruled 2026-12-16): may this crossing trigger a non-Seamless edge?
+        /// Only an ACTIVE player's crossing does. A Suspended or Dead body across an edge (e.g. shoved)
+        /// triggers nothing and is caught up to the group (a Dead one's pending respawn completes at
+        /// the catch-up spot). Called by <see cref="SegmentRouter"/> before its lock gate.
+        /// </summary>
+        public bool Admit(SegmentCrossing c, EdgeBehavior behavior)
+        {
+            var w = c.Player;
+            if (w == null || w.State == WrapperState.Active) return true;
+            string segId = c.Segment != null ? c.Segment.SegmentId : "?";
+            Debug.Log($"[EdgePolicy] {w.PlayerId} not Active ({w.State}) — {behavior} on '{segId}' {c.Edge} ignored; catching up to the group");
+            Enqueue(new CatchUpJob { who = w, leader = null, inside = null, started = Time.time, slideId = 0, reason = "not Active" });
+            return false;
+        }
+
+        // OQ-1 (ruled as proposed): the FIRST Active crosser triggers the slide for everyone not already
+        // in the destination. A crossing by a player who is still a pending laggard of the slide into the
+        // same destination is that player walking in — it resolves their job and starts nothing new.
+        void OnSlideRequested(SegmentBounds from, SegmentBounds to, SegmentEdge edge, PlayerWrapper player)
+        {
+            if (player == null) return;
+            if (_slideId != 0 && to == _slideTo)
+            {
+                bool wasLaggard = _jobs.RemoveAll(j => j.slideId == _slideId && j.who == player) > 0;
+                if (wasLaggard || player == _slideLeader)
+                {
+                    Debug.Log($"[EdgePolicy] {player.PlayerId} crossed into '{Id(to)}' during the current slide — no new slide (OQ-1)");
+                    TryFinishSlide();
+                    return;
+                }
+            }
+            if (_slideId != 0)
+            {
+                Debug.Log($"[EdgePolicy] a new slide supersedes the unresolved one into '{Id(_slideTo)}'");
+                _jobs.RemoveAll(j => j.slideId == _slideId);
+            }
+
+            _slideId = _nextSlideId++;
+            _slideFrom = from; _slideTo = to; _slideEdge = edge; _slideLeader = player;
+
+            var roster = PlayerRoster.TryGetInstance();
+            var laggards = new List<string>();
+            if (roster != null)
+                foreach (var w in roster.Wrappers)
+                {
+                    if (w == null || w == player) continue;
+                    if (to != null && to.Contains(w.EffectivePosition)) continue;   // already there
+                    Enqueue(new CatchUpJob { who = w, leader = player, inside = to, started = Time.time, slideId = _slideId, reason = "slide" });
+                    laggards.Add(w.PlayerId);
+                }
+            Debug.Log($"[EdgePolicy] slide '{Id(from)}'→'{Id(to)}' {edge} by {player.PlayerId} — catch-up: " +
+                      (laggards.Count == 0 ? "none" : string.Join(", ", laggards)));
+            TryFinishSlide();
+        }
+
+        void Enqueue(CatchUpJob job)
+        {
+            _jobs.RemoveAll(j => j.who == job.who);   // one job per player; the newest wins
+            _jobs.Add(job);
+        }
+
+        void TryFinishSlide()
+        {
+            if (_slideId == 0) return;
+            foreach (var j in _jobs) if (j.slideId == _slideId) return;
+            Debug.Log($"[EdgePolicy] slide '{Id(_slideFrom)}'→'{Id(_slideTo)}' resolved (Epic 6 pans on SlideResolved)");
+            var from = _slideFrom; var to = _slideTo; var edge = _slideEdge; var leader = _slideLeader;
+            _slideId = 0; _slideFrom = null; _slideTo = null; _slideLeader = null;
+            SlideResolved?.Invoke(from, to, edge, leader);
+        }
+
+        static string Id(SegmentBounds s) => s != null ? s.SegmentId : "(none)";
+
+        // Run every pending catch-up: trail spot → unused points of the leader's arrival group (while
+        // its trail is empty) → defer; a Slide job past the timeout drops the destination restriction
+        // (OQ-3: the leader's trail sample even if outside the destination, loud).
+        void ProcessJobs(IReadOnlyList<PlayerWrapper> wrappers)
+        {
+            if (_jobs.Count == 0 || LocationTransporter.InFlight) return;
+            // A frozen world (pause menu open: wrappers Paused) places nobody; the jobs wait. Reads
+            // WrapperState only — no pause code is touched (hard limit).
+            foreach (var w in wrappers) if (w != null && w.State == WrapperState.Paused) return;
+            var taken = new List<Vector2>();
+            for (int k = _jobs.Count - 1; k >= 0; k--)
+            {
+                var j = _jobs[k];
+                if (j.who == null) { _jobs.RemoveAt(k); continue; }                       // destroyed (respawned by its timer, left)
+                if (j.inside != null && j.who.State == WrapperState.Active && j.inside.Contains(j.who.EffectivePosition))
+                { _jobs.RemoveAt(k); Debug.Log($"[EdgePolicy] {j.who.PlayerId} walked into '{Id(j.inside)}' — no catch-up needed"); continue; }
+
+                var leader = j.leader != null && j.leader.State == WrapperState.Active ? j.leader : NearestActive(j.who, wrappers);
+                if (leader == null) continue;                                             // nobody to catch up to yet
+
+                taken.Clear();
+                foreach (var w in wrappers) if (w != null && w != j.who && w != leader) taken.Add(w.EffectivePosition);
+
+                bool timedOut = j.slideId != 0 && Time.time - j.started > SlideCatchUpTimeoutSeconds;
+                var inside = timedOut ? null : j.inside;
+                var trail = TrailOf(leader);
+                Vector2 spot;
+                string where;
+                if (Rule.TryTrailSpot(trail, leader.EffectivePosition, taken, inside, out spot, out int idx))
+                    where = $"{leader.PlayerId} trail[{idx}]{(timedOut && j.inside != null ? " (timeout: outside the destination)" : "")}";
+                else if (trail.Count == 0 && TryUnusedGroupPoint(leader, taken, inside, out spot))
+                    where = $"{leader.PlayerId}'s arrival group (trail empty)";
+                else continue;                                                            // defer (OQ-3)
+
+                if (timedOut && j.inside != null)
+                    Debug.LogWarning($"[EdgePolicy] slide catch-up for {j.who.PlayerId} timed out ({SlideCatchUpTimeoutSeconds}s) — placing outside '{Id(j.inside)}'");
+                string who = j.who.PlayerId;
+                PlaceOrRespawn(j.who, spot, where);
+                Debug.Log($"[EdgePolicy] catch-up ({j.reason}) {who} → {where} {spot}");
+                _jobs.RemoveAt(k);
+            }
+            TryFinishSlide();
+        }
+
+        PlayerWrapper NearestActive(PlayerWrapper from, IReadOnlyList<PlayerWrapper> wrappers)
+        {
+            PlayerWrapper best = null;
+            float bestD = float.MaxValue;
+            foreach (var w in wrappers)
+            {
+                if (w == null || w == from || w.State != WrapperState.Active) continue;
+                float d = Vector2.Distance(w.EffectivePosition, from.EffectivePosition);
+                if (d < bestD) { bestD = d; best = w; }
+            }
+            return best;
+        }
+
+        bool TryUnusedGroupPoint(PlayerWrapper leader, List<Vector2> taken, SegmentBounds inside, out Vector2 spot)
+        {
+            spot = default;
+            var group = ArrivalGroupOf(leader);
+            if (group == null) return false;
+            Vector2 lp = leader.EffectivePosition;
+            foreach (var p3 in group)
+            {
+                Vector2 p = p3;
+                if (Vector2.Distance(p, lp) < CatchUpSpacing) continue;
+                if (inside != null && !inside.Contains(p)) continue;
+                bool clash = false;
+                foreach (var t in taken) if (Vector2.Distance(p, t) < CatchUpSpacing) { clash = true; break; }
+                if (clash) continue;
+                spot = p;
+                return true;
+            }
+            return false;
+        }
+
         // ─── per-frame trackers ─────────────────────────────────────────────────────
 
         void LateUpdate()
@@ -226,6 +413,8 @@ namespace IT.Segments
             var roster = PlayerRoster.TryGetInstance();
             if (roster == null) return;
             var wrappers = roster.Wrappers;
+
+            ProcessJobs(wrappers);
 
             // Trails: Active players only (a Suspended/Dead body that gets shoved is not "walking").
             for (int i = 0; i < wrappers.Count; i++)
