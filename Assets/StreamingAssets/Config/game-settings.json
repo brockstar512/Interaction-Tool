@@ -7,5 +7,10 @@
   "itemsUpgradable": false,
   "saveEnabled": false,
   "craftingEnabled": false,
-  "dialogueEnabled": false
+  "dialogueEnabled": false,
+  "trailSampleSpacing": 0.5,
+  "trailLength": 8,
+  "catchUpSpacing": 0.75,
+  "slideCatchUpTimeoutSeconds": 0.5,
+  "maxPlayerSeparation": 8
 }

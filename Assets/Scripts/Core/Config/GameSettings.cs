@@ -20,5 +20,14 @@ namespace IT.Core.Config
         // slots the game supports (1-5). Missing/invalid falls back to 1 (validated
         // in GameConfig, Story-2.3 pattern).
         public int saveSlotLimit = GameConfig.FallbackSaveSlotLimit;
+
+        // Story 5.5 (OQ-3 / OQ-4 ruled 2026-12-16): multi-player edge policy tuning, editable without a
+        // recompile (C-B, ARCHITECTURE §12: global tuning → this file). Starting values; invalid → the
+        // GameConfig fallbacks (Story 2.3 pattern).
+        public float trailSampleSpacing = GameConfig.FallbackTrailSampleSpacing;          // world units between leader-trail samples
+        public int trailLength = GameConfig.FallbackTrailLength;                          // samples kept per player
+        public float catchUpSpacing = GameConfig.FallbackCatchUpSpacing;                  // min distance from the leader / other placed players
+        public float slideCatchUpTimeoutSeconds = GameConfig.FallbackSlideCatchUpTimeout; // Slide catch-up deferral bound
+        public float maxPlayerSeparation = GameConfig.FallbackMaxPlayerSeparation;        // RECORDED only (OQ-4(c)); Epic 6 enforces
     }
 }

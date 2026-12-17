@@ -32,6 +32,18 @@ namespace IT.Core.Config
         public const int FallbackSaveSlotLimit = 1;
         public int SaveSlotLimit { get; }
 
+        // Story 5.5 (OQ-3 / OQ-4): multi-player edge policy tuning. Fallbacks are the ruled starting values.
+        public const float FallbackTrailSampleSpacing = 0.5f;
+        public const int   FallbackTrailLength = 8;
+        public const float FallbackCatchUpSpacing = 0.75f;
+        public const float FallbackSlideCatchUpTimeout = 0.5f;
+        public const float FallbackMaxPlayerSeparation = 8f;
+        public float TrailSampleSpacing { get; }
+        public int   TrailLength { get; }
+        public float CatchUpSpacing { get; }
+        public float SlideCatchUpTimeoutSeconds { get; }
+        public float MaxPlayerSeparation { get; }
+
         public GameConfig(GameSettings s)
         {
             GameType        = ParseGameType(s.gameType);
@@ -66,11 +78,31 @@ namespace IT.Core.Config
                 SaveSlotLimit = s.saveSlotLimit;
             }
 
+            TrailSampleSpacing         = PositiveOr(s.trailSampleSpacing, FallbackTrailSampleSpacing, "trailSampleSpacing");
+            TrailLength                = s.trailLength >= 1 ? s.trailLength : WarnFallback(s.trailLength, FallbackTrailLength, "trailLength");
+            CatchUpSpacing             = PositiveOr(s.catchUpSpacing, FallbackCatchUpSpacing, "catchUpSpacing");
+            SlideCatchUpTimeoutSeconds = PositiveOr(s.slideCatchUpTimeoutSeconds, FallbackSlideCatchUpTimeout, "slideCatchUpTimeoutSeconds");
+            MaxPlayerSeparation        = PositiveOr(s.maxPlayerSeparation, FallbackMaxPlayerSeparation, "maxPlayerSeparation");
+
             BackpackEnabled = s.backpackEnabled;
             ItemsUpgradable = s.itemsUpgradable;
             SaveEnabled     = s.saveEnabled;
             CraftingEnabled = s.craftingEnabled;
             DialogueEnabled = s.dialogueEnabled;
+        }
+
+        // Story 5.5: the Story 2.3 invalid-value pattern for the edge-policy tuning keys.
+        static float PositiveOr(float value, float fallback, string field)
+        {
+            if (value > 0f && !float.IsNaN(value) && !float.IsInfinity(value)) return value;
+            Debug.LogWarning($"[GameConfig] Field '{field}': value {value} is invalid (must be > 0) — defaulting to {fallback}.");
+            return fallback;
+        }
+
+        static int WarnFallback(int value, int fallback, string field)
+        {
+            Debug.LogWarning($"[GameConfig] Field '{field}': value {value} is invalid (must be >= 1) — defaulting to {fallback}.");
+            return fallback;
         }
 
         // Hardcoded fallback (Topdown / 4 / all flags false) — used when the JSON is missing/unreadable.

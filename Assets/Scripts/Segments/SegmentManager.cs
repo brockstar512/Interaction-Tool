@@ -173,6 +173,19 @@ namespace IT.Segments
             }
         }
 
+        /// <summary>
+        /// Story 5.5 DD-6: a player was TELEPORTED (transition arrival, catch-up, respawn placement).
+        /// Resets its edge-tracking so the next tick sees prev == cur → <see cref="SegmentEdge.None"/>,
+        /// which the router filters (D2). Without this, the straight line old→new can cross exactly one
+        /// AABB edge and report a REAL edge the player never walked through (R0 G7). Membership still
+        /// updates on the next tick (enter/exit fire with Edge None).
+        /// </summary>
+        public void NotifyRelocated(PlayerWrapper wrapper)
+        {
+            if (wrapper == null) return;
+            _prevPos[wrapper] = wrapper.EffectivePosition;
+        }
+
         void RaiseEnter(int playerIndex, PlayerWrapper w, SegmentBounds seg, SegmentEdge edge)
         {
             Debug.Log($"[Segment] ENTER {seg.SegmentId} — Player {playerIndex} (edge {edge})");
