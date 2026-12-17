@@ -173,17 +173,22 @@ namespace IT.Player.Status
             // DEBUG (owner test scaffolding — remove before shipping): H drains 1 health;
             // K enters the death state directly. Real 0-HP → death wiring is Story 4.2;
             // K is the Story 1.4 death-state test hook.
-            if (UnityEngine.InputSystem.Keyboard.current.hKey.wasPressedThisFrame)
+            // DEBUG-KEY TARGET (owner 2026-12-14, built at 5.5): every per-player key below fires
+            // only when DebugKeyTarget.Matches(this player). Default All = the pre-selector behaviour.
+            bool targeted = DebugKeyTarget.Matches(_wrapper);
+            if (targeted && UnityEngine.InputSystem.Keyboard.current.hKey.wasPressedThisFrame)
             {
+                DebugKeyTarget.LogAction("H", _wrapper);
                 _health?.Damage(1);
             }
-            if (UnityEngine.InputSystem.Keyboard.current.kKey.wasPressedThisFrame)
+            if (targeted && UnityEngine.InputSystem.Keyboard.current.kKey.wasPressedThisFrame)
             {
                 // PB.4 R3.2: K on an already-dead corpse (respawn pending, or game-over'd but still in the
                 // scene with Update polling) is a total no-op — no re-EnterDeath, no re-decrement. This
                 // site guards EnterDeath; RequestRespawn guards the respawn/game-over path internally too.
                 if (_wrapper == null || _wrapper.State != WrapperState.Dead)
                 {
+                    DebugKeyTarget.LogAction("K", _wrapper);
                     _playerStateMachine.EnterDeath();
                     RequestRespawn();   // PB.4 R3: K debug death now also drives the respawn loop
                 }
@@ -193,8 +198,9 @@ namespace IT.Player.Status
             // One press shows apply ×2, paired tick cadence, B expiring (~6s) while A keeps
             // ticking to ~10s (simultaneous + independent), then A expire. Re-press J before
             // expiry → OnRefresh on the still-active labels (same key → refresh, not duplicate).
-            if (UnityEngine.InputSystem.Keyboard.current.jKey.wasPressedThisFrame)
+            if (targeted && UnityEngine.InputSystem.Keyboard.current.jKey.wasPressedThisFrame)
             {
+                DebugKeyTarget.LogAction("J", _wrapper);
                 _status?.Apply(new DebugLogStatusEffect("A", duration: 10f, tickInterval: 1f));
                 _status?.Apply(new DebugLogStatusEffect("B", duration: 6f,  tickInterval: 1f));
             }
@@ -203,34 +209,39 @@ namespace IT.Player.Status
             // does NOT advance; Resume continues from where it paused. Proves Suspend pauses
             // status timing. (These debug keys read Keyboard.current directly, not the wrapper's
             // input actions, so J/P/H/K still respond while the wrapper is Suspended.)
-            if (UnityEngine.InputSystem.Keyboard.current.pKey.wasPressedThisFrame && _wrapper != null)
+            if (targeted && UnityEngine.InputSystem.Keyboard.current.pKey.wasPressedThisFrame && _wrapper != null)
             {
+                DebugKeyTarget.LogAction("P", _wrapper);
                 if (_wrapper.State == WrapperState.Active) _wrapper.Suspend();
                 else                                       _wrapper.Resume();
             }
             // DEBUG (Story 4.4 Step 1 — AC1 verify; remove before shipping). O (pOison) applies
             // a PoisonEffect (1 dmg / 1s / 5s) — ticks Health via DamageOverTime (bypasses
             // i-frames, so no flash and unaffected by a recent H/bomb hit), no controller touch.
-            if (UnityEngine.InputSystem.Keyboard.current.oKey.wasPressedThisFrame)
+            if (targeted && UnityEngine.InputSystem.Keyboard.current.oKey.wasPressedThisFrame)
             {
+                DebugKeyTarget.LogAction("O", _wrapper);
                 _status?.Apply(new PoisonEffect(damagePerTick: 1, duration: 5f, tickInterval: 1f));
             }
             // DEBUG (Story 4.4 Step 3 — remove pre-ship). F swaps to OnFireController (2x run,
             // no interact/use); G restores the previous controller. Verifies the swap mechanism
             // in isolation before OnFireEffect (Step 4) drives it.
-            if (UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame && _wrapper != null)
+            if (targeted && UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame && _wrapper != null)
             {
+                DebugKeyTarget.LogAction("F", _wrapper);
                 _wrapper.SwapController(new OnFireController());   // default 2.0x multiplier
             }
-            if (UnityEngine.InputSystem.Keyboard.current.gKey.wasPressedThisFrame && _wrapper != null)
+            if (targeted && UnityEngine.InputSystem.Keyboard.current.gKey.wasPressedThisFrame && _wrapper != null)
             {
+                DebugKeyTarget.LogAction("G", _wrapper);
                 _wrapper.RestoreController();
             }
             // DEBUG (Story 4.4 Step 4 — AC verify; remove pre-ship). N (oN fire) applies an
             // OnFireEffect (5s / 2x): swaps to OnFireController panic-run, restores on expiry.
             // Counterpart to O (poison) for the FR-16 simultaneity check (press O then N).
-            if (UnityEngine.InputSystem.Keyboard.current.nKey.wasPressedThisFrame)
+            if (targeted && UnityEngine.InputSystem.Keyboard.current.nKey.wasPressedThisFrame)
             {
+                DebugKeyTarget.LogAction("N", _wrapper);
                 _status?.Apply(new OnFireEffect(duration: 5f, speedMultiplier: 2.0f));
             }
             // SAVE.1 R4 / SAVE.3 R2 (DD1): S is now a one-line caller of THE write path

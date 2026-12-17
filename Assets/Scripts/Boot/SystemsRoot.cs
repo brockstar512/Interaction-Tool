@@ -63,6 +63,9 @@ namespace IT.Boot
             // Story 5.4 R3: executes Scene transitions (DD1). AFTER SegmentRouter so its Start
             // finds a live router to subscribe OnSceneRequested on.
             root.Transporter = go.AddComponent<LocationTransporter>();
+            // DEBUG (owner 2026-12-14, built at 5.5): the debug-key target selector (T). DDOL here so
+            // the chosen target survives scene loads; default All. Removed pre-ship with the keys.
+            go.AddComponent<IT.Player.Status.DebugKeyTarget>();
             return root;
         }
 
