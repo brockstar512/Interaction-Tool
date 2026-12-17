@@ -46,6 +46,18 @@ namespace IT.Player.Control
             return true;
         }
 
+        // Story 5.5 R3 (DD-2, OQ-2 ruled): the SPAWN GROUP of a registered marker — point 0 = the
+        // marker itself, then its direct children in hierarchy order. A named id that is registered →
+        // its group; otherwise NOT found (the caller applies OQ-5(a): loud warn + the default
+        // marker's group). Respawn still reads point 0 only (SpawnPoint above is unchanged).
+        public bool TryGetGroup(string id, out System.Collections.Generic.List<Vector3> points)
+        {
+            points = null;
+            if (!_markers.TryGetValue(id ?? "", out var m) || m == null) return false;
+            points = m.GroupPoints();
+            return true;
+        }
+
         // Self-registration surface (push, mirrors SegmentManager.Register / SegmentBounds).
         public void Register(SpawnMarker marker)
         {

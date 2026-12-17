@@ -77,6 +77,7 @@ namespace IT.Segments
         {
             _trails.Remove(w);
             _anchors.Remove(w);
+            _arrivalGroup.Remove(w);
         }
 
         // ─── read surface (Epic 6, OQ-4(c)) ─────────────────────────────────────────
@@ -130,6 +131,70 @@ namespace IT.Segments
             if (w == null) return;
             if (_trails.TryGetValue(w, out var t)) t.Clear();
             _anchors[w] = w.EffectivePosition;
+        }
+
+        // ─── who is carried, who leads (R3) ────────────────────────────────────────
+
+        /// <summary>
+        /// The players an edge that carries players carries, in landing order: P1 first, then slot
+        /// order. Every REGISTERED player — Suspended included (R-DEAD-SUSPENDED). A player who left or
+        /// is out of lives is deregistered, i.e. "dropped from the game", and is not here.
+        /// R3: Dead is still excluded (5.4 parity) until R4 lands the pending-respawn carry.
+        /// </summary>
+        public List<PlayerWrapper> CarrySet(PlayerRoster roster)
+        {
+            var list = new List<PlayerWrapper>();
+            if (roster == null) return list;
+            foreach (var w in roster.Wrappers)
+                if (w != null && w.State != WrapperState.Dead) list.Add(w);
+            list.Sort((a, b) => string.CompareOrdinal(a.PlayerId, b.PlayerId));
+            return list;
+        }
+
+        /// <summary>The leader named in a transition's camera request: P1 if present, else the lowest
+        /// slot (5.4's behaviour, now named here). Null for an empty list.</summary>
+        public static PlayerWrapper CameraLeader(IReadOnlyList<PlayerWrapper> carried)
+            => carried != null && carried.Count > 0 ? carried[0] : null;
+
+        // ─── spawn-group landing (R3, DD-2 / OQ-2) ──────────────────────────────────
+
+        // The group each player last arrived on and the point index it took: the empty-trail fallback
+        // (R5) uses the group's unused points while the leader has not moved since arriving.
+        readonly Dictionary<PlayerWrapper, List<Vector3>> _arrivalGroup = new();
+
+        /// <summary>The spawn group a player last arrived on (null if none recorded).</summary>
+        public IReadOnlyList<Vector3> ArrivalGroupOf(PlayerWrapper w)
+            => w != null && _arrivalGroup.TryGetValue(w, out var g) ? g : null;
+
+        /// <summary>
+        /// Land <paramref name="carried"/> (landing order) on the spawn group of the marker
+        /// <paramref name="markerId"/> (already resolved by the caller: a registered named id, or ""
+        /// for the default). Slot order, compacted; extras beside the last point, loud. Returns the
+        /// first point (the camera target), or false when the marker is not registered.
+        /// </summary>
+        public bool PlaceGroup(string markerId, IReadOnlyList<PlayerWrapper> carried, out Vector3 firstPoint)
+        {
+            firstPoint = default;
+            var spawn = SystemsRoot.Instance?.Spawn;
+            if (spawn == null || !spawn.TryGetGroup(markerId, out var points)) return false;
+            firstPoint = points[0];
+            if (carried == null || carried.Count == 0) return true;
+
+            var positions = new List<Vector2>(carried.Count);
+            int extras = Rule.AssignGroup(points, carried.Count, positions);
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < carried.Count; i++)
+            {
+                var w = carried[i];
+                Place(w, positions[i]);
+                _arrivalGroup[w] = points;
+                sb.Append(i == 0 ? "" : " ").Append(w.PlayerId).Append("→").Append(i < points.Count ? i.ToString() : $"extra{i - points.Count + 1}");
+            }
+            Debug.Log($"[EdgePolicy] group '{markerId}' ({points.Count} point(s)): {sb}");
+            if (extras > 0)
+                Debug.LogWarning($"[EdgePolicy] group '{markerId}' has {points.Count} point(s) for {carried.Count} players — " +
+                                 $"{extras} extra(s) at the last point + (1,0)·k (author more child points on the marker).");
+            return true;
         }
 
         // ─── per-frame trackers ─────────────────────────────────────────────────────

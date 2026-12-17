@@ -41,7 +41,10 @@ namespace IT.Segments
 
         const int LoadTimeoutFrames = 600;
         const int ArriveFrames = 10;
-        static readonly Vector2 PairOffset = new Vector2(1f, 0f);   // P2+ land beside P1 (I-5 "paired/offset spawn")
+        // Story 5.5 R3: NOT a landing rule any more. P2+ are instantiated here only until POSITION
+        // places everyone on the spawn group (MultiplayerEdgePolicy.PlaceGroup); timeScale is 0, so no
+        // physics step runs in between. The landing rule (and its extras fallback) lives in the seam.
+        static readonly Vector2 ProvisionalOffset = new Vector2(1f, 0f);
 
         ITransition _transition;
         SegmentRouter _router;
@@ -107,14 +110,15 @@ namespace IT.Segments
         {
             var refusal = CommonRefusal("Transport");
             Vector3 arrival = default;
-            if (refusal == null && !ResolveArrival(spawnPointId, out arrival))
+            string markerId = "";
+            if (refusal == null && !ResolveArrival(spawnPointId, out arrival, out markerId))
                 refusal = $"no SpawnMarker named '{spawnPointId}' and no default marker in this scene — nowhere to land (OQ-5)";
             if (refusal != null)
             {
                 Debug.LogWarning($"[Transition] refused ({source}) — {refusal}");
                 return false;
             }
-            StartCoroutine(RunTransport(arrival, spawnPointId, source));
+            StartCoroutine(RunTransport(arrival, markerId, source));
             return true;
         }
 
@@ -144,11 +148,17 @@ namespace IT.Segments
 
         // OQ-5(a) ruled: the named marker, else the scene's DEFAULT marker, loud. False = neither.
         static bool ResolveArrival(string spawnPointId, out Vector3 position)
+            => ResolveArrival(spawnPointId, out position, out _);
+
+        // 5.5 R3: also returns the RESOLVED marker id (the named id, or "" for the default) so the
+        // seam lands players on that marker's spawn group.
+        static bool ResolveArrival(string spawnPointId, out Vector3 position, out string resolvedId)
         {
             position = default;
+            resolvedId = "";
             var spawn = SystemsRoot.Instance?.Spawn;
             if (spawn == null) return false;
-            if (spawn.TryGetNamed(spawnPointId, out position)) return true;
+            if (spawn.TryGetNamed(spawnPointId, out position)) { resolvedId = spawnPointId; return true; }
             if (!spawn.HasMarker) return false;
             Debug.LogWarning(string.IsNullOrEmpty(spawnPointId)
                 ? "[Transition] no spawnPointId authored — landing on the default SpawnMarker (OQ-5(a))."
@@ -157,33 +167,26 @@ namespace IT.Segments
             return true;
         }
 
-        // P1 on the arrival point, P2+ on the paired offset (I-5), then the camera request.
-        void PositionPlayers(Vector3 arrival, string spawnPointId)
+        // Story 5.5 R3: the seam decides WHO (CarrySet) and WHERE (the resolved marker's spawn group,
+        // slot order compacted, OQ-2); the transporter executes. Then the camera request (OQ-6(c)),
+        // naming the seam's leader.
+        void PositionPlayers(Vector3 arrival, string markerId)
         {
             var roster = PlayerRoster.TryGetInstance();
-            if (roster == null) return;
-            PlayerWrapper p1 = null;
-            int i = 0;
-            foreach (var w in SlotOrdered(roster))
-            {
-                w.Relocate((Vector2)arrival + PairOffset * i);
-                if (i == 0) p1 = w;
-                i++;
-            }
-            Debug.Log($"[Transition] positioned {i} player(s) at {(Vector2)arrival}{(string.IsNullOrEmpty(spawnPointId) ? "" : $" ('{spawnPointId}')")}");
-            Debug.Log($"[Transition] camera relocate requested → {(Vector2)arrival} (Epic 6 executes — OQ-6(c))");
-            CameraRelocateRequested?.Invoke(arrival, p1);
+            var policy = SystemsRoot.Instance?.EdgePolicy;
+            if (roster == null || policy == null) return;
+            var carried = policy.CarrySet(roster);
+            if (!policy.PlaceGroup(markerId, carried, out var first)) first = arrival;
+            Debug.Log($"[Transition] positioned {carried.Count} player(s) on group '{markerId}' at {(Vector2)first}");
+            Debug.Log($"[Transition] camera relocate requested → {(Vector2)first} (Epic 6 executes — OQ-6(c))");
+            CameraRelocateRequested?.Invoke(first, MultiplayerEdgePolicy.CameraLeader(carried));
         }
 
-        // P1 first, then the rest in slot order — deterministic offsets.
+        // Story 5.5 R3: the carry set is the seam's (P1 first, then slot order).
         static List<PlayerWrapper> SlotOrdered(PlayerRoster roster)
-        {
-            var list = new List<PlayerWrapper>();
-            foreach (var w in roster.Wrappers)
-                if (w != null && w.State != WrapperState.Dead) list.Add(w);
-            list.Sort((a, b) => string.CompareOrdinal(a.PlayerId, b.PlayerId));
-            return list;
-        }
+            => SystemsRoot.Instance?.EdgePolicy != null
+                ? SystemsRoot.Instance.EdgePolicy.CarrySet(roster)
+                : new List<PlayerWrapper>();
 
         IEnumerator RunTransport(Vector3 arrival, string spawnPointId, string source)
         {
@@ -201,7 +204,7 @@ namespace IT.Segments
                 Time.timeScale = 0f;
                 yield return _transition?.Cover();
 
-                PositionPlayers(arrival, spawnPointId);
+                PositionPlayers(arrival, spawnPointId);   // 5.5 R3: spawnPointId here is the RESOLVED marker id
 
                 foreach (var w in roster.Wrappers) w?.PauseThaw();   // thaws ONLY what the cover froze
                 Time.timeScale = savedTimeScale;
@@ -332,7 +335,7 @@ namespace IT.Segments
                     PlayerRoster.PendingSlot = carried[i].slot;
                     PlayerRoster.PendingJoinDevice = carried[i].device;
                     PlayerRoster.SuppressAutoPairForArrival = true;
-                    Instantiate(prefab, provisional + (Vector3)(PairOffset * i), Quaternion.identity);
+                    Instantiate(prefab, provisional + (Vector3)(ProvisionalOffset * i), Quaternion.identity);
                     PlayerRoster.SuppressAutoPairForArrival = false;
                     PlayerRoster.PendingSlot = null;          // belt (Awake clears on read)
                     PlayerRoster.PendingJoinDevice = null;
@@ -347,8 +350,8 @@ namespace IT.Segments
                     Debug.LogWarning($"[Transition] '{targetName}' left carries unconsumed — does it hold a scene-placed P1 prefab? (R2 fixture rule)");
 
                 // POSITION (R4) — resolved post-load: cross-scene markers exist only now.
-                if (ResolveArrival(spawnPointId, out var arrival))
-                    PositionPlayers(arrival, spawnPointId);
+                if (ResolveArrival(spawnPointId, out var arrival, out var markerId))
+                    PositionPlayers(arrival, markerId);
                 else
                     Debug.LogWarning($"[Transition] '{targetName}' has no SpawnMarker named '{spawnPointId}' and no default — players stay at their authored/instantiated positions (OQ-5).");
 
