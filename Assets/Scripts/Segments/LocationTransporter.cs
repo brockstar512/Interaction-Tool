@@ -55,6 +55,8 @@ namespace IT.Segments
         {
             public string slot;
             public InputDevice device;
+            public bool freshRespawn;   // 5.5 R4: a Dead player's TAKEN respawn — arrives fresh, no DTO
+            public int lives;           // the decremented lives the timer would have restored
         }
 
         void Start()
@@ -122,8 +124,11 @@ namespace IT.Segments
             return true;
         }
 
-        // OQ-9 T0 refusals (ruled table). Any wrapper Dead covers respawn-in-flight AND game-over
-        // (the game-over'd P1 is a retained Dead corpse); Paused = the pause menu is open.
+        // OQ-9 T0 refusals (ruled table), amended by 5.5 R4: a Dead player with a pending respawn is
+        // carried (OQ-5). A game-over'd player is DEREGISTERED (SpawnManager reserves the slot, then
+        // Deregisters), so it is not in roster.Wrappers at all — it has dropped from the game. (The
+        // pre-5.5 comment called it "a retained Dead corpse"; the corpse stays in the scene but no
+        // roster scan sees it.) Paused = the pause menu is open.
         // Possession: Scene edges refuse while possessing (5.1 R1, never router-enforced);
         // Transport-with-vehicle (5.1 R1's allowance) is DEFERRED by name (OQ-8) — refused.
         static string CommonRefusal(string kind)
@@ -135,8 +140,11 @@ namespace IT.Segments
             foreach (var w in roster.Wrappers)
             {
                 if (w == null) continue;
-                if (w.State == WrapperState.Dead)
-                    return $"{w.PlayerId} is Dead (respawn in flight or game over — OQ-9)";
+                // Story 5.5 R4 (OQ-5 ruled): a Dead player mid-respawn-timer is CARRIED, no longer a
+                // refusal. Only a Dead wrapper with no pending respawn (should not exist: game-over
+                // deregisters) still refuses, defensively.
+                if (w.State == WrapperState.Dead && !(SystemsRoot.Instance?.Spawn?.HasPendingRespawn(w) ?? false))
+                    return $"{w.PlayerId} is Dead with no pending respawn (OQ-9, defensive)";
                 if (w.State == WrapperState.Paused)
                     return "the pause menu is open (OQ-9)";
                 if (w.IsPossessingVehicle)
@@ -272,6 +280,29 @@ namespace IT.Segments
                 foreach (var w in present)
                 {
                     bool isP1 = w.PlayerId == "P1";
+                    if (w.State == WrapperState.Dead)
+                    {
+                        // Story 5.5 R4 (OQ-5 ruled): carry the pending respawn. The load would destroy
+                        // the corpse and abort the timer (the respawn would be lost), so TAKE it now.
+                        // No DTO: the respawn is FRESH; it arrives on the fresh arm and gets the
+                        // decremented lives after arrival (the death already cost the life).
+                        if (!isP1 && prefab == null)
+                        {
+                            Debug.LogWarning($"[Transition] {w.PlayerId} (Dead) NOT carried — no player prefab to rebuild it (direct-play?).");
+                            continue;
+                        }
+                        var spawnMgr = SystemsRoot.Instance?.Spawn;
+                        if (spawnMgr == null || !spawnMgr.TryTakePendingRespawn(w, out int deadLives, out var deadDevice))
+                        {
+                            Debug.LogWarning($"[Transition] {w.PlayerId} is Dead with no pending respawn — NOT carried.");
+                            continue;
+                        }
+                        bool threadDead = deadDevice != null && deadDevice.added;   // as the timer would have
+                        carried.Add(new Carried { slot = w.PlayerId, device = threadDead ? deadDevice : null, freshRespawn = true, lives = deadLives });
+                        Debug.Log($"[Transition] captured {w.PlayerId} — Dead, pending respawn carried (lives {deadLives}), " +
+                                  (threadDead ? $"device '{w.DeviceId}' threaded" : "NO device threaded"));
+                        continue;
+                    }
                     if (!isP1 && prefab == null)
                     {
                         // Direct-play has no roster PlayerPrefab (the R2 fixture note): a P2 that
@@ -354,6 +385,20 @@ namespace IT.Segments
                     PositionPlayers(arrival, markerId);
                 else
                     Debug.LogWarning($"[Transition] '{targetName}' has no SpawnMarker named '{spawnPointId}' and no default — players stay at their authored/instantiated positions (OQ-5).");
+
+                // Story 5.5 R4 (OQ-5): a carried Dead player arrived FRESH on its group point; restore
+                // the decremented lives exactly as the timer's swap does (RestoreLives after spawn).
+                foreach (var c in carried)
+                {
+                    if (!c.freshRespawn) continue;
+                    PlayerWrapper fresh = null;
+                    foreach (var w in roster.Wrappers) if (w != null && w.PlayerId == c.slot) { fresh = w; break; }
+                    var psm = fresh != null ? fresh.GetComponent<IT.Player.Status.PlayerStatusManager>() : null;
+                    if (psm != null) psm.playerStatus.RestoreLives(c.lives);
+                    Debug.Log(fresh != null
+                        ? $"[EdgePolicy] {c.slot} respawned on arrival at {(Vector2)fresh.EffectivePosition} (lives {c.lives})"
+                        : $"[EdgePolicy] {c.slot} carried respawn did not arrive — no wrapper in slot after load");
+                }
 
                 // AUTOSAVE — I-3 thin-wire: post-load, post-restore, destination capture.
                 if (arrived) SaveService.SaveNow(SaveService.ReasonTransition);

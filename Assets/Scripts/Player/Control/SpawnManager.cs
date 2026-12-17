@@ -172,12 +172,68 @@ namespace IT.Player.Control
             // Dead wrapper stays REGISTERED + PAIRED through the delay (R3-Q2): shrinks DD9's join-race
             // window to the swap frame instead of the whole 1s.
             Debug.Log($"[SpawnManager] {slot} respawning in {RespawnDelaySeconds}s");
-            StartCoroutine(RespawnAfterDelay(wrapper, slot, newLives, wrapper.PairedDevice, wrapper.transform.position));
+            // Story 5.5 R4: keep a handle so a transition can TAKE the pending respawn (OQ-5).
+            var device = wrapper.PairedDevice;
+            var co = StartCoroutine(RespawnAfterDelay(wrapper, slot, newLives, device, wrapper.transform.position));
+            _pending[wrapper] = new PendingRespawn { slot = slot, lives = newLives, device = device, routine = co };
+        }
+
+        // --- Story 5.5 R4 (OQ-5 ruled 2026-12-16): a Dead player mid-timer is a playing character ---
+        // A transition that carries players carries the Dead too: it TAKES the pending respawn (the
+        // timer stops) and completes it at the player's point in the ARRIVAL's spawn group — for
+        // Transport and Scene alike — instead of at the default marker. The death has already cost
+        // the life: RequestRespawn decremented BEFORE starting the timer, and the taken count is
+        // that decremented value, restored on the respawned player.
+        struct PendingRespawn
+        {
+            public string slot;
+            public int lives;
+            public InputDevice device;
+            public Coroutine routine;
+        }
+        readonly System.Collections.Generic.Dictionary<PlayerWrapper, PendingRespawn> _pending = new();
+
+        /// <summary>True when this Dead wrapper has a respawn timer running.</summary>
+        public bool HasPendingRespawn(PlayerWrapper wrapper) => wrapper != null && _pending.ContainsKey(wrapper);
+
+        /// <summary>
+        /// Stop a Dead wrapper's respawn timer and hand back what it captured: the decremented lives
+        /// and the device to thread. False when no respawn is pending for it.
+        /// </summary>
+        public bool TryTakePendingRespawn(PlayerWrapper wrapper, out int lives, out InputDevice device)
+        {
+            lives = 0;
+            device = null;
+            if (wrapper == null || !_pending.TryGetValue(wrapper, out var p)) return false;
+            if (p.routine != null) StopCoroutine(p.routine);
+            _pending.Remove(wrapper);
+            lives = p.lives;
+            device = p.device;
+            Debug.Log($"[SpawnManager] {p.slot} pending respawn taken (lives {lives}) — completes at the arrival");
+            return true;
+        }
+
+        /// <summary>
+        /// Complete a TAKEN respawn now, at <paramref name="position"/> (the arrival group point, or a
+        /// catch-up spot): the same swap the timer runs. Returns the fresh wrapper, or null on abort.
+        /// </summary>
+        public PlayerWrapper CompleteRespawnAt(PlayerWrapper old, int lives, InputDevice device, Vector3 position)
+        {
+            if (old == null) return null;
+            string slot = old.PlayerId;
+            if (PlayerPrefab == null)
+            {
+                Debug.LogWarning($"[SpawnManager] respawn aborted for {slot} — no PlayerPrefab wired " +
+                    "(GameBootstrap or the harness must set SpawnManager.PlayerPrefab).");
+                return null;
+            }
+            return SwapToFresh(old, slot, lives, device, position);
         }
 
         IEnumerator RespawnAfterDelay(PlayerWrapper old, string slot, int lives, InputDevice device, Vector3 deathPos)
         {
             yield return new WaitForSeconds(RespawnDelaySeconds);
+            _pending.Remove(old);   // 5.5 R4: the timer ran out; nothing left for a transition to take
 
             // Robust to the captured wrapper dying externally mid-window (scene unload during the 1s):
             // abort rather than NRE (R3-Q2 req2). SpawnManager lives on SystemsRoot (DontDestroyOnLoad),
@@ -194,6 +250,14 @@ namespace IT.Player.Control
                 yield break;
             }
 
+            SwapToFresh(old, slot, lives, device, SpawnPoint(deathPos));
+        }
+
+        // Story 5.5 R4: the swap below was the tail of RespawnAfterDelay, MOVED here unchanged so a
+        // transition can run it at the arrival point (CompleteRespawnAt). The timer path passes
+        // SpawnPoint(deathPos), exactly the position it used before.
+        PlayerWrapper SwapToFresh(PlayerWrapper old, string slot, int lives, InputDevice device, Vector3 pos)
+        {
             // Atomic swap (R2.5-1 order): deregister old + release its device BEFORE Instantiate, so the
             // reclaim of the slot AND the re-pair of the device both see them free (the deferred
             // OnDestroy would run too late). Then thread identity (PendingSlot) + device continuity
@@ -205,7 +269,6 @@ namespace IT.Player.Control
             PlayerRoster.PendingSlot = slot;
             PlayerRoster.PendingJoinDevice = device;
 
-            Vector3 pos = SpawnPoint(deathPos);
             Destroy(old.gameObject);
             var go = Instantiate(PlayerPrefab, pos, Quaternion.identity);   // FRESH (DD1) — prefab defaults, not a DTO restore
 
@@ -221,6 +284,7 @@ namespace IT.Player.Control
             var freshWrapper = go.GetComponent<PlayerWrapper>();
             Debug.Log($"[SpawnManager] {(freshWrapper != null ? freshWrapper.PlayerId : slot)} " +
                 $"respawned at {pos} (marker={HasMarker}, lives {lives})");
+            return freshWrapper;
         }
     }
 }

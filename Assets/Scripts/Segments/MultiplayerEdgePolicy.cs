@@ -125,6 +125,27 @@ namespace IT.Segments
             ClearTrail(w);
         }
 
+        /// <summary>
+        /// R4 (OQ-5): place a player; a Dead one with a pending respawn has it TAKEN and COMPLETED at
+        /// <paramref name="position"/> instead (the fresh wrapper is returned). Any other player is
+        /// <see cref="Place"/>d. Returns the wrapper now standing there (null if a respawn aborted).
+        /// </summary>
+        public PlayerWrapper PlaceOrRespawn(PlayerWrapper w, Vector2 position, string where)
+        {
+            if (w == null) return null;
+            var spawn = SystemsRoot.Instance?.Spawn;
+            if (w.State == WrapperState.Dead && spawn != null && spawn.TryTakePendingRespawn(w, out int lives, out var device))
+            {
+                string slot = w.PlayerId;
+                Debug.Log($"[EdgePolicy] {slot} pending respawn taken — completes at {where} {position}");
+                var fresh = spawn.CompleteRespawnAt(w, lives, device, position);
+                if (fresh != null) SegmentManager.TryGetInstance()?.NotifyRelocated(fresh);
+                return fresh;
+            }
+            Place(w, position);
+            return w;
+        }
+
         /// <summary>Clear a player's trail and re-anchor it at the current position.</summary>
         public void ClearTrail(PlayerWrapper w)
         {
@@ -139,14 +160,15 @@ namespace IT.Segments
         /// The players an edge that carries players carries, in landing order: P1 first, then slot
         /// order. Every REGISTERED player — Suspended included (R-DEAD-SUSPENDED). A player who left or
         /// is out of lives is deregistered, i.e. "dropped from the game", and is not here.
-        /// R3: Dead is still excluded (5.4 parity) until R4 lands the pending-respawn carry.
+        /// R4 (OQ-5): a Dead player mid-respawn-timer IS carried; its pending respawn completes at its
+        /// arrival point (<see cref="PlaceGroup"/> / the transporter's Scene arrival).
         /// </summary>
         public List<PlayerWrapper> CarrySet(PlayerRoster roster)
         {
             var list = new List<PlayerWrapper>();
             if (roster == null) return list;
             foreach (var w in roster.Wrappers)
-                if (w != null && w.State != WrapperState.Dead) list.Add(w);
+                if (w != null) list.Add(w);
             list.Sort((a, b) => string.CompareOrdinal(a.PlayerId, b.PlayerId));
             return list;
         }
@@ -185,8 +207,8 @@ namespace IT.Segments
             var sb = new System.Text.StringBuilder();
             for (int i = 0; i < carried.Count; i++)
             {
-                var w = carried[i];
-                Place(w, positions[i]);
+                var w = PlaceOrRespawn(carried[i], positions[i], $"group point {i}");
+                if (w == null) continue;
                 _arrivalGroup[w] = points;
                 sb.Append(i == 0 ? "" : " ").Append(w.PlayerId).Append("→").Append(i < points.Count ? i.ToString() : $"extra{i - points.Count + 1}");
             }
