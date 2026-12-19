@@ -20,5 +20,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/SegmentTest.unity
     guid: 51df629b56d2a40ba9e53ec3a02d82af
+  - enabled: 1
+    path: Assets/Scenes/MP55EdgeA.unity
+    guid: 94f3e89a86cd54878a530a8192913331
+  - enabled: 1
+    path: Assets/Scenes/MP55EdgeB.unity
+    guid: b161fde7270fa4d9eb14a7bca74a1f9b
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
