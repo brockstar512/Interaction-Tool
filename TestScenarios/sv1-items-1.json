@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "id": "sv1-items-1",
+    "intent": "SV-1 SV1-1 (1 of 4): every item key loads through Boot from the ONE GameContent table, in MP55EdgeA (its harness table is empty: fails before SV-1, defect SV-3). The inventory holds two items, so the eight keys are four pairs.",
+    "bootPath": "bootstrap",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "c-arrive",
+      "a-single"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "MP55EdgeA",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 10,
+            "lives": 3,
+            "items": [
+              {
+                "itemType": "candle",
+                "instanceState": ""
+              },
+              {
+                "itemType": "key",
+                "instanceState": ""
+              }
+            ],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "SV1-1a",
+      "text": "Items load from the one table (1 of 4: candle and key)\n1. Check (Console): '[GameContent] check passed — 8 of 8 item keys'\n2. Cycle through P1's items\n3. Check: P1 has the candle and the key\n4. Check: no 'Restore Incomplete' message, and no 'not restored' line in the Console\nAfter marking: Stop",
+      "expectTags": [
+        "[GameContent]",
+        "[SpawnState]",
+        "[ItemStateRegistry]"
+      ]
+    }
+  ]
+}

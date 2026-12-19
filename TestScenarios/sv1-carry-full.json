@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "id": "sv1-carry-full",
+    "intent": "SV-1 SV1-5 (OQ-R1-4 + owner condition): both slots hold kept items, so a pickup is refused, the player is told why (deduped toast) and it is logged loudly.",
+    "bootPath": "bootstrap",
+    "startScene": "SV1NoHarness",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      ""
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "SV1NoHarness",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 10,
+            "lives": 3,
+            "items": [
+              {
+                "itemType": "sword",
+                "instanceState": ""
+              },
+              {
+                "itemType": "whip",
+                "instanceState": ""
+              }
+            ],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "SV1-PRE",
+      "text": "Setup check (done once, before Play)\nStreamingAssets/Config/game-settings.json has\n  \"contentPrefab\": \"GameContent-SV1-Missing\"\nMark pass if it does. If not: Stop, set it, Play again",
+      "expectTags": [
+        "[GameContent]",
+        "[GameConfig]"
+      ]
+    },
+    {
+      "id": "SV1-5",
+      "text": "Both slots hold kept items: a pickup is refused, and says why\n1. Check: P1 holds nothing, and a message says some items are kept\n2. Pick up the candle\n3. Check: a message says your hands are full because items are being kept for you\n4. Check: the candle stays on the ground\n5. Check (Console): '[PlayerInventory] pickup refused — all 2 slots hold items that could not be loaded (sword, whip)'\n6. Try to pick up the candle three times, quickly\n7. Check: only one hands-full message shows at a time\nAfter marking: Stop. Set \"contentPrefab\" back to \"GameContent\", then run sv1-carry-b",
+      "expectTags": [
+        "[PlayerInventory]",
+        "[ScreenPrompt]",
+        "[ItemStateRegistry]"
+      ]
+    }
+  ]
+}

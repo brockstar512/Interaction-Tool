@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "id": "sv1-cross",
+    "intent": "SV-1 SV1-2 run 1 of 2 (OQ-R1-3 reading): a sword and whip loaded in MP55EdgeA are carried by the Scene edge to MP55EdgeB and saved there by the transition autosave. Run 2 is sv1-cross-b (same id, keepSandbox).",
+    "bootPath": "bootstrap",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": true
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "c-arrive",
+      "a-single"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "MP55EdgeA",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 10,
+            "lives": 3,
+            "items": [
+              {
+                "itemType": "sword",
+                "instanceState": ""
+              },
+              {
+                "itemType": "whip",
+                "instanceState": ""
+              }
+            ],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "SV1-2a",
+      "text": "A sword carried to another scene and saved there\n1. Cycle through P1's items. Check: P1 has the sword and the whip\n2. KEYBOARD: walk P1 right through Segment B into Segment C, then down out of the bottom of Segment C\n3. Check: MP55EdgeB loads and P1 still has both\n4. Check (Console): a '[SaveLoad] saved (transition: … scene 'MP55EdgeB' …)' line\nAfter marking: Stop, then run sv1-cross-b",
+      "expectTags": [
+        "[Transition]",
+        "[SaveLoad]",
+        "[ItemStateRegistry]"
+      ]
+    }
+  ]
+}

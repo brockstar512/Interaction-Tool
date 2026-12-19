@@ -1,0 +1,78 @@
+{
+  "meta": {
+    "id": "sv1-noharness",
+    "intent": "SV-1 SV1-6 (OQ-4): SV1NoHarness has NO PlayerStateDebugHarness. Items load, P2 joins, P2 respawns, and the Scene edge carries both to MP55EdgeB, all from GameContent.",
+    "bootPath": "bootstrap",
+    "startScene": "SV1NoHarness",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      ""
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "SV1NoHarness",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 10,
+            "lives": 3,
+            "items": [
+              {
+                "itemType": "candle",
+                "instanceState": ""
+              },
+              {
+                "itemType": "bell",
+                "instanceState": ""
+              }
+            ],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "SV1-6a",
+      "text": "Items load with no harness in the scene\n1. Cycle through P1's items\n2. Check: P1 has the candle and the bell\n3. Check (Console): no '[PB1Harness]' line since Play started\nKeep playing after marking",
+      "expectTags": [
+        "[SpawnState]",
+        "[GameContent]"
+      ]
+    },
+    {
+      "id": "SV1-6b",
+      "text": "A second player joins and respawns with no harness\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the box at the top centre says P2\n3. KEYBOARD: K once\n4. Check: P2 comes back after a moment\n5. Check (Console): no 'PlayerPrefab is not set' and no 'respawn aborted' line\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[SpawnManager]",
+        "[DebugKeys]"
+      ]
+    },
+    {
+      "id": "SV1-6c",
+      "text": "Both players carried by a Scene edge with no harness\n1. KEYBOARD: walk P1 down out of the bottom of the segment\n2. Check: MP55EdgeB loads and both players land on two different points\n3. Check (Console): no 'NOT carried — no player prefab' line\nAfter marking: Stop",
+      "expectTags": [
+        "[Transition]",
+        "[EdgePolicy]"
+      ]
+    }
+  ]
+}

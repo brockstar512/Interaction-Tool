@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "id": "sv1-config-missing",
+    "intent": "SV-1 SV1-7b: a content name that matches no prefab logs an error, the game runs, and the saved item is kept (not lost). Ends with game-settings.json back to HEAD.",
+    "bootPath": "bootstrap",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "c-arrive",
+      "a-single"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "MP55EdgeA",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 10,
+            "lives": 3,
+            "items": [
+              {
+                "itemType": "candle",
+                "instanceState": ""
+              }
+            ],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "SV1-PRE",
+      "text": "Setup check (done once, before Play)\nStreamingAssets/Config/game-settings.json has\n  \"contentPrefab\": \"NoSuchContent\"\nMark pass if it does. If not: Stop, set it, Play again",
+      "expectTags": [
+        "[GameContent]",
+        "[GameConfig]"
+      ]
+    },
+    {
+      "id": "SV1-7b",
+      "text": "A wrong content name: loud, and nothing is lost\n1. Check (Console): '[GameContent] no GameContent prefab at Resources/'NoSuchContent''\n2. Check: the game runs, and a message says some items could not be loaded and are kept\n3. Check (Console): '[ItemStateRegistry] 'candle' not restored — carried unchanged to the next save'\n4. KEYBOARD: S\n5. Check (Console): '[SaveLoad] saved (debug-key: …)'\nKeep playing after marking",
+      "expectTags": [
+        "[GameContent]",
+        "[ItemStateRegistry]",
+        "[SaveLoad]"
+      ]
+    },
+    {
+      "id": "SV1-CONFIG-BACK",
+      "text": "Put the setting back\n1. Stop\n2. Set \"contentPrefab\" back to \"GameContent\" in game-settings.json\n3. Check: git shows no change to game-settings.json\nMark pass once it does",
+      "expectTags": []
+    }
+  ]
+}
