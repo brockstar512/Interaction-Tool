@@ -28,7 +28,7 @@
     },
     {
       "id": "B-8+rerun4",
-      "text": "Pad-first seating\n1. PAD: press a button (P1 takes the pad)\n2. KEYBOARD: Escape\n3. Check: nothing happens\n4. PAD: Start\n5. Check: the pause opens\nAfter marking: Stop",
+      "text": "Pad-first seating\n1. PAD: press a button (P1 takes the pad)\n2. KEYBOARD: Escape\n3. Check: the keyboard joins as P2 and no pause opens\n4. PAD: Start\n5. Check: the pause opens\nAfter marking: Stop",
       "expectTags": [
         "[PlayerRoster]",
         "[Pause]"
