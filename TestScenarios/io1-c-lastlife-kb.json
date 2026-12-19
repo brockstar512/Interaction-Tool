@@ -47,7 +47,7 @@
     },
     {
       "id": "IO-R-D3+F3b",
-      "text": "Game over on top of a pause\n1. KEYBOARD: Escape (pause)\n2. KEYBOARD: K\n3. Check: game over replaces the pause\n4. PAD: Start, then KEYBOARD: Escape. Check: nothing closes\n5. PAD: choose Continue\n6. Check: the world moves at normal speed\nAfter marking: Stop",
+      "text": "Game over on top of a pause\n1. KEYBOARD: K once. Wait for P1 to respawn (HUD shows 0 lives)\n2. KEYBOARD: Escape (pause)\n3. KEYBOARD: K\n4. Check: game over replaces the pause\n5. PAD: Start, then KEYBOARD: Escape. Check: nothing closes\n6. PAD: choose Continue\n7. Check: the world moves at normal speed\nAfter marking: Stop",
       "expectTags": [
         "[Pause]",
         "[SpawnManager]"
@@ -55,7 +55,7 @@
     },
     {
       "id": "IO-R-C3",
-      "text": "A player who left cannot rejoin at game over\n1. PAD: Start (P2 joins)\n2. PAD: Start, choose Leave\n3. KEYBOARD: K until game over\n4. PAD: press Start (not X)\n5. Check: nobody spawns and game over stays up\nAfter marking: Stop",
+      "text": "A player who left cannot rejoin at game over\n1. PAD: Start (P2 joins)\n2. PAD: Start, choose Leave\n3. KEYBOARD: K, wait for the respawn, then K again (game over)\n4. PAD: press Start (not X)\n5. Check: nobody spawns and game over stays up\nAfter marking: Stop",
       "expectTags": [
         "[PlayerRoster]"
       ]
