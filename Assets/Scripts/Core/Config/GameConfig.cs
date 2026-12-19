@@ -44,6 +44,10 @@ namespace IT.Core.Config
         public float SlideCatchUpTimeoutSeconds { get; }
         public float MaxPlayerSeparation { get; }
 
+        // SV-1 (OQ-1 addition): the GameContent prefab's name under any Resources folder.
+        public const string FallbackContentPrefab = "GameContent";
+        public string ContentPrefab { get; }
+
         public GameConfig(GameSettings s)
         {
             GameType        = ParseGameType(s.gameType);
@@ -83,6 +87,16 @@ namespace IT.Core.Config
             CatchUpSpacing             = PositiveOr(s.catchUpSpacing, FallbackCatchUpSpacing, "catchUpSpacing");
             SlideCatchUpTimeoutSeconds = PositiveOr(s.slideCatchUpTimeoutSeconds, FallbackSlideCatchUpTimeout, "slideCatchUpTimeoutSeconds");
             MaxPlayerSeparation        = PositiveOr(s.maxPlayerSeparation, FallbackMaxPlayerSeparation, "maxPlayerSeparation");
+
+            if (string.IsNullOrWhiteSpace(s.contentPrefab))
+            {
+                Debug.LogWarning($"[GameConfig] Field 'contentPrefab': value '{s.contentPrefab}' is invalid (must name a prefab under Resources) — defaulting to '{FallbackContentPrefab}'.");
+                ContentPrefab = FallbackContentPrefab;
+            }
+            else
+            {
+                ContentPrefab = s.contentPrefab.Trim();
+            }
 
             BackpackEnabled = s.backpackEnabled;
             ItemsUpgradable = s.itemsUpgradable;

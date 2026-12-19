@@ -126,10 +126,8 @@ namespace IT.Segments.EditorTools
             p1.transform.position = p1Pos;
             PrefabUtility.InstantiatePrefab(hud);
 
-            var harnessGo = new GameObject("PlayerStateDebugHarness");
-            var so = new SerializedObject(harnessGo.AddComponent<PlayerStateDebugHarness>());
-            so.FindProperty("_playerPrefab").objectReferenceValue = player;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            // SV-1: the harness no longer has a _playerPrefab slot (GameContent supplies the prefab).
+            new GameObject("PlayerStateDebugHarness").AddComponent<PlayerStateDebugHarness>();
         }
 
         static SegmentBounds Segment(string id, Vector2 center, Color tint)

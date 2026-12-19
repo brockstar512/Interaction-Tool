@@ -38,25 +38,21 @@ namespace IT.Player.Persistence
     // own 9/0, which would otherwise leave _tracked pointing at a destroyed object. (Through PB.1/2/3
     // this class was zero-query by design and PlayerRoster stayed zero-diff, V12c; PB.4 is the story
     // that adds deregister-on-destroy AND this subscription, so both surfaces change here.)
-    public class PlayerStateDebugHarness : MonoBehaviour, IItemPrefabProvider
+    //
+    // SV-1 (owner-ruled 2026-12-19): the harness is NO LONGER A SOURCE of the player prefab or the item
+    // prefabs (it was the only one: defects SV-1/SV-3/SV-4). Its _playerPrefab and _itemPrefabs fields,
+    // its table check and its three injections (SpawnManager / roster PlayerPrefab / RestoreProvider) are
+    // gone; it no longer implements IItemPrefabProvider. Its probes read what BootInit wired from
+    // GameContent: PlayerRoster.PlayerPrefab and PlayerRoster.RestoreProvider. Scenes keep a stale
+    // serialized value for the removed fields until re-saved; Unity ignores it.
+    public class PlayerStateDebugHarness : MonoBehaviour
     {
-        // Deliberately the harness's OWN prefab slot — PlayerRoster.PlayerPrefab is null on
-        // the BootGuard/direct-play path (Rung 1 authoring plan).
-        [SerializeField] GameObject _playerPrefab;
+        // SV-1: the production prefab sources (BootInit / GameContent), read at use.
+        static GameObject PlayerPrefab => PlayerRoster.TryGetInstance()?.PlayerPrefab;
+        static IItemPrefabProvider ItemPrefabs => PlayerRoster.TryGetInstance()?.RestoreProvider;
+
         [SerializeField] Transform _spawnPoint;
 
-        // PB.3: the key -> prefab table backing IItemPrefabProvider. Keys are the DURABLE IDs
-        // ItemStateRegistry resolves to ("candle", "key", "masterkey", ...) — they must match
-        // the registry's resolver output exactly or restore warn+skips the entry.
-        // Wire in the Inspector: CandleItem.prefab -> "candle", KeyItem.prefab -> "key",
-        // MasterKeyItem.prefab -> "masterkey".
-        [System.Serializable]
-        public class ItemPrefabEntry
-        {
-            public string key;
-            public GameObject prefab;
-        }
-        [SerializeField] List<ItemPrefabEntry> _itemPrefabs = new List<ItemPrefabEntry>();
         // V-ord hazard toggle (spec DD4): ON restores synchronously after Instantiate —
         // BEFORE the respawn's Start() — so Health.Start() clobbers the restore to max,
         // reproducing the bug the Restore-after-Start() contract exists to prevent. OFF
@@ -78,16 +74,16 @@ namespace IT.Player.Persistence
         {
             // R5.2 (review R-06): validate the required Inspector wiring BEFORE anything can
             // destroy the player — a mis-wired slot must log-and-refuse, never brick the session.
-            if (_playerPrefab == null)
+            // SV-1: the prefab now comes from GameContent (BootInit runs before any scene Awake).
+            if (PlayerPrefab == null)
             {
-                Debug.LogError("[PB1Harness] _playerPrefab is unassigned on PlayerStateDebugHarness — " +
-                    "drag Assets/Prefabs/Player/Player.prefab into the Inspector slot. Harness disabled.", this);
+                Debug.LogError("[PB1Harness] no player prefab — GameContent did not load (see the [GameContent] line). " +
+                    "Harness disabled.", this);
                 enabled = false; return;
             }
-            if (_playerPrefab.GetComponent<PlayerWrapper>() == null)
+            if (PlayerPrefab.GetComponent<PlayerWrapper>() == null)
             {
-                Debug.LogError("[PB1Harness] _playerPrefab has no PlayerWrapper component — wrong asset in the slot " +
-                    "(expected Assets/Prefabs/Player/Player.prefab). Harness disabled.", this);
+                Debug.LogError("[PB1Harness] GameContent's player prefab has no PlayerWrapper component. Harness disabled.", this);
                 enabled = false; return;
             }
             // TS.1 R2 (DD4, owner-ruled 2026-12-14): an unassigned _spawnPoint no longer disables
@@ -97,16 +93,7 @@ namespace IT.Player.Persistence
                 Debug.LogWarning("[PB1Harness] _spawnPoint is unassigned — round-trips will use the SpawnManager " +
                     "DEFAULT marker (resolved at use; refused if the scene has none). Harness stays enabled.", this);
 
-            // PB.3 R-06 pre-flight, extended to the FIRST new SerializeField since PB.1.
-            // A mis-wired table must log-and-explain, never silently produce a restore where
-            // every item vanishes — that would read as a PB.3 failure instead of a wiring gap.
-            ValidateItemPrefabTable();
-
-            // PB.4 (R3-Q4): inject THIS harness's player prefab into the SpawnManager so death-respawn
-            // works in direct-play PB1Test (roster.PlayerPrefab is null without Boot.unity). SpawnManager
-            // never learns the harness exists — provider injection, not coupling (mirrors PB.3 DD8).
-            var spawn = IT.Boot.SystemsRoot.Instance?.Spawn;
-            if (spawn != null) spawn.PlayerPrefab = _playerPrefab;
+            // SV-1: the item-table check and the SpawnManager.PlayerPrefab injection moved to GameContent.
 
             Debug.Log("=== PB1 Harness Keys ===\n" +
                 "8 — Capture (+ JSON round-trip self-check)\n" +
@@ -119,44 +106,6 @@ namespace IT.Player.Persistence
                 "ContextMenu — [PB.3] Give item: candle / key / masterkey,\n" +
                 "              add unknown item, PB.3 legacy-JSON probe (items key absent)\n" +
                 "========================");
-        }
-
-        // PB.3 R-06: the table is optional at compile time but required for any item restore,
-        // so surface exactly what is wrong rather than failing silently at sweep time.
-        void ValidateItemPrefabTable()
-        {
-            if (_itemPrefabs == null || _itemPrefabs.Count == 0)
-            {
-                Debug.LogWarning("[PB1Harness] _itemPrefabs table UNWIRED — item restore will skip every entry. " +
-                    "Wire it in the Inspector: CandleItem.prefab → \"candle\", KeyItem.prefab → \"key\", " +
-                    "MasterKeyItem.prefab → \"masterkey\". (Item-free checks still run.)", this);
-                return;
-            }
-
-            var seen = new HashSet<string>();
-            for (int i = 0; i < _itemPrefabs.Count; i++)
-            {
-                var e = _itemPrefabs[i];
-                if (e == null || string.IsNullOrWhiteSpace(e.key))
-                { Debug.LogError($"[PB1Harness] _itemPrefabs[{i}] has no key — entry unusable.", this); continue; }
-                if (!seen.Add(e.key))
-                    Debug.LogError($"[PB1Harness] _itemPrefabs duplicate key '{e.key}' — first match wins, later entries dead.", this);
-                if (e.prefab == null)
-                { Debug.LogError($"[PB1Harness] _itemPrefabs['{e.key}'] has no prefab assigned.", this); continue; }
-                if (e.prefab.GetComponent<IItem>() == null)
-                    Debug.LogError($"[PB1Harness] _itemPrefabs['{e.key}'] prefab '{e.prefab.name}' has no IItem component — " +
-                        "restore will warn+skip it.", this);
-            }
-        }
-
-        // IItemPrefabProvider (spec DD8). Null on a miss: ItemStateRegistry warns and skips
-        // that entry while the rest of the restore proceeds (fail-alive).
-        public GameObject GetPrefabForKey(string key)
-        {
-            if (_itemPrefabs == null) return null;
-            for (int i = 0; i < _itemPrefabs.Count; i++)
-                if (_itemPrefabs[i] != null && _itemPrefabs[i].key == key) return _itemPrefabs[i].prefab;
-            return null;
         }
 
         void Start()
@@ -173,18 +122,8 @@ namespace IT.Player.Persistence
             var roster = PlayerRoster.TryGetInstance();
             if (roster != null) roster.PlayerJoined += OnPlayerJoined;
 
-            // PB.4.5 R3 (ruling iv — PB1Test drop-in design question, option b): the harness
-            // donates its OWN prefab slot so drop-in works in harness scenes without GameBootstrap
-            // wiring, and donates itself as the rejoin restore provider (items need the PB.3
-            // table). In Start, after every Awake, so the roster exists on both boot paths.
-            // NAMED CONDITION (owner doc note): PB1Test drop-in is conditional on the harness
-            // being present — harness-less PB1Test fails drop-in BY DESIGN (roster.PlayerPrefab
-            // stays null on the direct-play path). Never overrides production wiring.
-            if (roster != null)
-            {
-                if (roster.PlayerPrefab == null) roster.PlayerPrefab = _playerPrefab;
-                if (roster.RestoreProvider == null) roster.RestoreProvider = this;
-            }
+            // SV-1: the PB.4.5 R3 donation (player prefab + this harness as RestoreProvider) is GONE;
+            // BootInit wires both from GameContent on every boot path.
         }
 
         // PB.4.5 R3 (V3.2/V3.3a): in-scene leave+rejoin probe, the PB.1 9/0-coroutine pattern.
@@ -315,14 +254,13 @@ namespace IT.Player.Persistence
                     Destroy(_tracked.gameObject);
                 }
 
-                var go = Instantiate(_playerPrefab, spawnPos, Quaternion.identity);
+                var go = Instantiate(PlayerPrefab, spawnPos, Quaternion.identity);
                 _tracked = go.GetComponent<PlayerWrapper>();
 
                 if (!_restoreSameFrame)
                     yield return null;   // one frame — after the respawn's Start() (the DD4 contract)
-                // PB.3: the harness IS the IItemPrefabProvider (DD8) — restore resolves item
-                // prefabs through GetPrefabForKey above.
-                PlayerStateBuilder.Restore(_held, _tracked, mode, this);
+                // SV-1: item prefabs from GameContent (was: the harness itself, PB.3 DD8).
+                PlayerStateBuilder.Restore(_held, _tracked, mode, ItemPrefabs);
 
                 var health = _tracked.GetComponent<Health>();
                 var lives = _tracked.GetComponent<PlayerStatusManager>().playerStatus.CurrentLives;
@@ -446,9 +384,9 @@ namespace IT.Player.Persistence
             if (_roundTripInFlight) { Debug.Log("[PB1Harness] round-trip in flight — give-item ignored"); return; }
             if (_tracked == null) { Debug.LogWarning("[PB1Harness] Give item: no tracked player"); return; }
 
-            var prefab = GetPrefabForKey(key);
+            var prefab = ItemPrefabs?.GetPrefabForKey(key);
             if (prefab == null)
-            { Debug.LogWarning($"[PB1Harness] Give item: no prefab wired for key '{key}' — check _itemPrefabs."); return; }
+            { Debug.LogWarning($"[PB1Harness] Give item: no prefab for key '{key}' — check the GameContent prefab."); return; }
 
             var inv = _tracked.GetComponentInChildren<PlayerInventory>();
             if (inv == null) { Debug.LogWarning("[PB1Harness] Give item: player has no PlayerInventory"); return; }

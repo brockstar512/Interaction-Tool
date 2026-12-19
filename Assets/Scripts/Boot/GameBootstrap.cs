@@ -15,9 +15,9 @@ namespace IT.Boot
         [Tooltip("Scene name to load after boot. Must be in Build Settings.")]
         [SerializeField] private string firstScene = "Level 1 Test";
 
-        [Tooltip("Player prefab instantiated for P2+ join (Story 3.3). " +
-                 "Null in direct-play (BootGuard) path — P2 join requires Boot.unity.")]
-        [SerializeField] private GameObject playerPrefab;
+        // SV-1 (OQ-2 ruled 2026-12-19): the playerPrefab field is GONE — the player prefab comes from
+        // GameContent, loaded by BootInit on both boot paths (one source). Bootstrap.unity keeps a stale
+        // serialized value until it is re-saved; Unity ignores it.
 
         void Start()
         {
@@ -32,14 +32,12 @@ namespace IT.Boot
             Time.timeScale = 1f;
 
             // TryGetInstance (not Instance) so we never silently auto-create a throwaway,
-            // non-persistent PlayerRoster if EnsureSystems() failed to add the real one —
-            // that would swallow the prefab and break P2+ join with no obvious cause.
+            // non-persistent PlayerRoster if EnsureSystems() failed to add the real one.
+            // (SV-1: the PlayerPrefab wiring that used to follow here moved to BootInit / GameContent.)
             var roster = PlayerRoster.TryGetInstance();
             if (roster == null)
                 Debug.LogError("[GameBootstrap] PlayerRoster missing after EnsureSystems() — " +
-                               "PlayerPrefab not wired; P2+ join will fail.");
-            else if (playerPrefab != null)
-                roster.PlayerPrefab = playerPrefab;
+                               "session reset and join lock skipped.");
 
             // 4.6.1 R6.2 (A-3 fix, owner-ruled 2026-08-26): ANY pass through Boot = the prior
             // session ends. Continue and Title→Play both reload through here (the only
@@ -51,11 +49,7 @@ namespace IT.Boot
             // events cannot interleave a synchronous Start. First boot: a no-op (counts 0).
             roster?.ResetSession();
 
-            // PB.4 (R3-Q4): feed the same player prefab to the SpawnManager for death-respawn (arch D1 —
-            // one wiring line here). Null-guarded like the Instance?.Config posture.
-            var spawn = SystemsRoot.Instance?.Spawn;
-            if (spawn != null && playerPrefab != null)
-                spawn.PlayerPrefab = playerPrefab;
+            // SV-1: SpawnManager.PlayerPrefab is wired by BootInit from GameContent (was set here, PB.4 R3-Q4).
 
             // TODO: wrap in an ITransition fade (Story 5.4) instead of a hard cut.
             // PB.4.5 R3.1: lock joins through the boot load (the only runtime LoadScene site

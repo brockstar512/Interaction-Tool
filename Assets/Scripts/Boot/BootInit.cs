@@ -15,6 +15,10 @@ namespace IT.Boot
             GameConfig config = GameConfigLoader.GetSource().Load();   // platform-selected source
             SystemsRoot.Create(config);
 
+            // SV-1 A-3: the ONE writer of PlayerRoster.PlayerPrefab / RestoreProvider and
+            // SpawnManager.PlayerPrefab, identical on both boot paths (this method's purpose).
+            GameContent.LoadAndWire(SystemsRoot.Instance);
+
             // NFR-1 no-recompile proof: edit game-settings.json and press Play — this line changes
             // without recompiling. Remove or gate behind a flag if log noise is an issue post-v1.
             Debug.Log($"[Config] gameType={config.GameType} maxPlayers={config.MaxPlayers} " +

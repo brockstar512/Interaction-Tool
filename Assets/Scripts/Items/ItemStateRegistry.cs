@@ -36,20 +36,36 @@ namespace IT.Items
     // is skipped at capture rather than silently vanishing from the save.
     public static class ItemStateRegistry
     {
+        // SV-1 (owner-ruled 2026-12-19, OQ-3): the durable keys as named constants, so the content
+        // check (GameContent.Validate) can list them. VALUES UNCHANGED — they are save-file data.
+        public const string KeyCandle = "candle", KeyKey = "key", KeyMasterKey = "masterkey", KeyBell = "bell",
+            KeyPlank = "plank", KeySword = "sword", KeyWhip = "whip", KeyGrappling = "grappling";
+        public static readonly IReadOnlyList<string> KnownKeys = new[]
+            { KeyCandle, KeyKey, KeyMasterKey, KeyBell, KeyPlank, KeySword, KeyWhip, KeyGrappling };
+
+        // SV-1: the key an item (live or a prefab asset's component) saves under; false = unregistered.
+        public static bool TryResolveKey(IItem item, out string key)
+        {
+            key = null;
+            if (item == null || !_keyResolvers.TryGetValue(item.GetType(), out var resolve)) return false;
+            key = resolve(item);
+            return true;
+        }
+
         // Live item -> durable key. Function-valued so KeyItem can key off its instance.
         static readonly Dictionary<Type, Func<IItem, string>> _keyResolvers = new()
         {
-            { typeof(CandleItem),    _ => "candle" },
-            { typeof(KeyItem),       i => ((KeyItem)i).keyType == GameUtilities.KeyTypes.MasterKey ? "masterkey" : "key" },
-            { typeof(BellItem),      _ => "bell" },
-            { typeof(PlankItem),     _ => "plank" },
+            { typeof(CandleItem),    _ => KeyCandle },
+            { typeof(KeyItem),       i => ((KeyItem)i).keyType == GameUtilities.KeyTypes.MasterKey ? KeyMasterKey : KeyKey },
+            { typeof(BellItem),      _ => KeyBell },
+            { typeof(PlankItem),     _ => KeyPlank },
             // SV-2 (owner-authorized fix 2026-12-16): FULLY QUALIFIED. Inside `namespace IT.Items`
             // the unqualified names bound to the unused stubs IT.Items.SwordItem / WhipItem
             // (Items/Sword, Items/Whip), not the Weapons classes every prefab uses, so a held
             // sword or whip was never captured ("has no registration"). Keys unchanged.
-            { typeof(IT.Items.Weapons.SwordItem), _ => "sword" },
-            { typeof(IT.Items.Weapons.WhipItem),  _ => "whip" },
-            { typeof(IT.Items.GrapplingHook.GrapplingHook), _ => "grappling" },
+            { typeof(IT.Items.Weapons.SwordItem), _ => KeySword },
+            { typeof(IT.Items.Weapons.WhipItem),  _ => KeyWhip },
+            { typeof(IT.Items.GrapplingHook.GrapplingHook), _ => KeyGrappling },
         };
 
         // Snapshot the inventory in slot order. Envelope (itemType) written here by the
