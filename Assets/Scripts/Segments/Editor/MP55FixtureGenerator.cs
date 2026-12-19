@@ -89,7 +89,7 @@ namespace IT.Segments.EditorTools
 
             Marker("", new Vector2(-2f, 0f), new[] { new Vector2(-2f, 1.2f), new Vector2(-2f, -1.2f) });
             Marker("c-arrive", new Vector2(19f, 0f), new[] { new Vector2(20.2f, 0f), new Vector2(19f, 1.2f), new Vector2(20.2f, 1.2f) });
-            Marker("a-single", new Vector2(22f, -2.5f), new Vector2[0]);
+            Marker("a-single", new Vector2(10f, -2.5f), new Vector2[0]);   // Segment B: visibly apart from Door C's landing in C (MP-R-5, sweep 12-19)
 
             Door("Door C", "C", new Vector2(2.5f, 2.5f), "", "c-arrive");
             Door("Door Single", "Single", new Vector2(2.5f, -2.5f), "", "a-single");

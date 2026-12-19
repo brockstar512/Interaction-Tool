@@ -75,7 +75,7 @@
     },
     {
       "id": "MP-R-5",
-      "text": "A marker with one point still works\n1. Walk both players back to Segment A\n2. KEYBOARD: P1 uses the door marked Single\n3. Check: P1 lands on the marker. P2 lands one step to its right\nKeep playing after marking",
+      "text": "A marker with one point still works\n1. Walk both players back to Segment A\n2. KEYBOARD: P1 uses the door marked Single\n3. Check: both land in Segment B (green), not Segment C. P2 lands one step to the right of P1\nKeep playing after marking",
       "expectTags": [
         "[Transition]",
         "[EdgePolicy]"
@@ -106,7 +106,7 @@
     },
     {
       "id": "MP-R-8",
-      "text": "Walking far apart is only recorded\n1. KEYBOARD: walk P1 to the far left of Segment A\n2. PAD: walk P2 to the far right of Segment C\n3. Check: neither player is stopped or moved\nKeep playing after marking",
+      "text": "Walking far apart is only recorded\n1. Walk both players into Segment A\n2. KEYBOARD: walk P1 to the far left of Segment A\n3. PAD: walk P2 to the far right of Segment A. Do not leave Segment A\n4. Check: neither player is stopped or moved\nKeep playing after marking",
       "expectTags": [
         "[EdgePolicy]"
       ]
