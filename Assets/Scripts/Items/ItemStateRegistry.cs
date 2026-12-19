@@ -95,6 +95,9 @@ namespace IT.Items
                     instanceState = (stateful != null && stateful.IsStateful) ? stateful.CaptureState() : "",
                 });
             }
+            // SV-1 Part B (B-3): entries a restore could not rebuild are written back UNCHANGED, after
+            // the live items, so a failed restore is never saved as a shorter inventory (#31 for items).
+            list.AddRange(inventory.Unrestored);
             return list;
         }
 
@@ -102,7 +105,14 @@ namespace IT.Items
         // provider, Instantiate, hand to the inventory, THEN restore state — so an item
         // that reactivates an ongoing effect (DD7/B3) does so already parented to the
         // player rather than sitting at the world origin.
-        public static void Restore(PlayerInventory inventory, List<ItemStateDTO> items, IItemPrefabProvider prefabs)
+        //
+        // SV-1 Part B (owner rule 2026-12-19): carryUnrestored = true for a restore of SAVED items (DTO
+        // restore, harness/scenario Restore): every entry that cannot be rebuilt is kept on the
+        // inventory exactly as loaded (Capture writes it back). false for a startingInventory grant: a
+        // level default, not a saved item, so a bad grant key is skipped as before. All three skip
+        // causes set RestoreDegraded (the no-IItem cause did not before SV-1).
+        public static void Restore(PlayerInventory inventory, List<ItemStateDTO> items, IItemPrefabProvider prefabs,
+                                   bool carryUnrestored)
         {
             if (inventory == null) return;
             if (items == null) return;   // pre-PB.3 capture (JsonUtility ignores-missing) — nothing to rebuild
@@ -112,6 +122,7 @@ namespace IT.Items
                 Debug.LogWarning("[ItemStateRegistry] No IItemPrefabProvider supplied — " +
                     $"{items.Count} item(s) skipped; the rest of the restore proceeds.");
                 IT.Boot.SessionInfo.RestoreDegraded = true;   // 4.6.1 R5 (OQ-E/#31): warn text above BYTE-IDENTICAL
+                foreach (var dto in items) Carry(inventory, dto, carryUnrestored);
                 return;
             }
 
@@ -123,6 +134,7 @@ namespace IT.Items
                     Debug.LogWarning($"[ItemStateRegistry] Unknown itemType '{dto.itemType}' — " +
                         "entry skipped, remaining state restores normally.");
                     IT.Boot.SessionInfo.RestoreDegraded = true;   // 4.6.1 R5 (OQ-E/#31): warn text above BYTE-IDENTICAL
+                    Carry(inventory, dto, carryUnrestored);
                     continue;
                 }
 
@@ -133,12 +145,22 @@ namespace IT.Items
                     Debug.LogWarning($"[ItemStateRegistry] Prefab for '{dto.itemType}' has no IItem component — " +
                         "entry skipped.");
                     UnityEngine.Object.Destroy(instance);
+                    IT.Boot.SessionInfo.RestoreDegraded = true;   // SV-1 B-2: the third skip cause now flags too
+                    Carry(inventory, dto, carryUnrestored);
                     continue;
                 }
 
                 inventory.PickUpItem(item);
                 (item as ISerializableItem)?.RestoreState(dto.instanceState);
             }
+        }
+
+        static void Carry(PlayerInventory inventory, ItemStateDTO dto, bool carry)
+        {
+            if (!carry) return;
+            inventory.Unrestored.Add(dto);
+            Debug.LogWarning($"[ItemStateRegistry] '{dto.itemType}' not restored — carried unchanged to the next save " +
+                             $"({inventory.CarriedCount} carried)");
         }
     }
 }

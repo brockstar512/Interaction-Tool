@@ -259,7 +259,9 @@ namespace IT.Presentation
                 Enqueue(new PromptRequest
                 {
                     Title = "Restore Incomplete",
-                    Body = "Restore was incomplete — saving will keep it that way.",   // the #31 line, verbatim
+                    // SV-1 B-7 (owner OQ-R1-2, 2026-12-19): the 4.6.1 R5 text ("saving will keep it that way")
+                    // is no longer true — unloaded items are carried through every save (SV-1 Part B).
+                    Body = "Some items could not be loaded. They are kept in your save and will come back when the game can load them.",
                     Options = new (string, System.Action)[] { ("OK", () => { }) },
                 });
         }

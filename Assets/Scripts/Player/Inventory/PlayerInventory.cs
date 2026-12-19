@@ -5,6 +5,7 @@ using UnityEngine;
 namespace IT.Player.Inventory
 {
     using IT.Items;
+    using IT.Player.Persistence;   // SV-1 Part B: ItemStateDTO for the carried entries
 
     public class PlayerInventory : MonoBehaviour, IInventory
     {
@@ -35,6 +36,38 @@ namespace IT.Player.Inventory
 
         public IReadOnlyList<IItem> Items => inventory;
 
+        // --- SV-1 Part B (owner rule 2026-12-19: a failed item restore must never be saved as an
+        // empty or shorter inventory). Saved entries a restore could NOT rebuild (no provider,
+        // unknown key, prefab without IItem) are kept here EXACTLY as loaded — data only, never
+        // instantiated — and ItemStateRegistry.Capture writes them back after the live items, so every
+        // save, Scene-edge transition and rejoin hold carries them until a load can rebuild them.
+        // They OCCUPY inventory slots (B-5): live + carried <= inventoryLimit. ---
+        internal readonly List<ItemStateDTO> Unrestored = new List<ItemStateDTO>();
+        public int CarriedCount => Unrestored.Count;
+        int SlotsUsed => inventory.Count + Unrestored.Count;
+
+        // B-5 / OQ-R1-4 (owner condition: the player is told why, and it is logged loudly). True =
+        // every slot holds a carried entry, so there is no live item to swap out: the pickup is
+        // refused rather than displacing (= losing) a carried entry.
+        bool RefuseBecauseAllSlotsCarried()
+        {
+            if (SlotsUsed < inventoryLimit || inventory.Count > 0) return false;
+            Debug.LogWarning($"[PlayerInventory] pickup refused — all {inventoryLimit} slots hold items that could not be loaded " +
+                             $"({string.Join(", ", Unrestored.ConvertAll(e => e.itemType))}); they are kept for the next save.");
+            var screen = IT.Boot.SystemsRoot.Instance != null && IT.Boot.SystemsRoot.Instance.Presentation != null
+                ? IT.Boot.SystemsRoot.Instance.Presentation.Screen : null;
+            screen?.Enqueue(new IT.Presentation.PromptRequest
+            {
+                Title = "",
+                Body = "Your hands are full: items that could not be loaded are being kept for you.",
+                AutoDismissSeconds = 2.5f,
+                Options = new (string, Action)[] { ("OK", () => { }) },
+                DedupeKey = "pickup-refused:carried",                       // the clean-up rung's S8-3 rule
+                StillValid = () => this != null && inventory.Count == 0 && SlotsUsed >= inventoryLimit,   // S8-5
+            });
+            return true;
+        }
+
         // The held slot — captured into PlayerStateDTO.currentItemIndex. This is INVENTORY
         // state, deliberately independent of PlayerRoster (identity/lifecycle is PB.4).
         public int CurrentIndex => _currentIndex;
@@ -49,6 +82,7 @@ namespace IT.Player.Inventory
    
         public void PickUpItem(IItemHolder holder)
         {
+            if (RefuseBecauseAllSlotsCarried()) return;   // SV-1 B-5: the holder stays where it is
             //pickable calls this when the state manager interacts with it
             //item switch updates the sprite in the HUD
             ItemSwitch?.Invoke(holder.Sprite);
@@ -56,7 +90,7 @@ namespace IT.Player.Inventory
             var pickup = holder.item;
             //make this a parent of the item object now
             pickup.TakeChild(transform);
-            if (inventory.Count >= inventoryLimit)
+            if (SlotsUsed >= inventoryLimit)   // SV-1 B-5: carried entries occupy slots; swap a LIVE item, never a carried one
             {
                 var displaced = inventory[_currentIndex] as ItemBase;
                 inventory.RemoveAt(_currentIndex);
@@ -103,10 +137,17 @@ namespace IT.Player.Inventory
     
         public void PickUpItem(IItem item)
         {
+            // SV-1 B-5: an already-spawned item (chest, restore, harness give) that cannot be taken is
+            // put on the ground beside the player, as a displaced item would be.
+            if (RefuseBecauseAllSlotsCarried())
+            {
+                _itemDropper?.Drop(item as ItemBase, transform.position);
+                return;
+            }
             item.TakeChild(transform);
             ItemSwitch?.Invoke(item.Sprite);
 
-            if (inventory.Count >= inventoryLimit)
+            if (SlotsUsed >= inventoryLimit)   // SV-1 B-5: carried entries occupy slots
             {
                 ItemBase displaced = inventory[_currentIndex] as ItemBase;
                 inventory[_currentIndex] = item;

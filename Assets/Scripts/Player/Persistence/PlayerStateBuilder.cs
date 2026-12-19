@@ -66,7 +66,7 @@ namespace IT.Player.Persistence
             // so restoring into a to-be-Suspended wrapper leaves the effect frozen rather
             // than ticking, matching how a restored status behaves.
             var inventory = player.GetComponentInChildren<PlayerInventory>();
-            ItemStateRegistry.Restore(inventory, dto.items, itemPrefabs);
+            ItemStateRegistry.Restore(inventory, dto.items, itemPrefabs, carryUnrestored: true);   // SV-1 B-4: saved items
             if (inventory != null) inventory.RestoreCurrentIndex(dto.currentItemIndex);
 
             // wrapperState policy (DD5): Load normalizes to Active; Transition honors the
@@ -131,7 +131,7 @@ namespace IT.Player.Persistence
             var inv = player.GetComponentInChildren<PlayerInventory>();
             if (UseDtoInventory(dto, lc))
             {
-                ItemStateRegistry.Restore(inv, dto.Value.items, itemPrefabs);
+                ItemStateRegistry.Restore(inv, dto.Value.items, itemPrefabs, carryUnrestored: true);   // SV-1 B-4: saved items
                 if (inv != null)
                 {
                     inv.RestoreCurrentIndex(dto.Value.currentItemIndex);
@@ -146,7 +146,7 @@ namespace IT.Player.Persistence
                     var synth = new List<ItemStateDTO>(lc.StartingInventory.Count);
                     foreach (var key in lc.StartingInventory)
                         synth.Add(new ItemStateDTO { itemType = key });
-                    ItemStateRegistry.Restore(inv, synth, itemPrefabs);
+                    ItemStateRegistry.Restore(inv, synth, itemPrefabs, carryUnrestored: false);   // SV-1 B-4: a level grant, not a saved item
                     granted = inv.Items.Count;   // post-grant count = what actually built (registry warn+skips bad keys)
                 }
                 invSeg = $"{granted}({(granted > 0 ? "startingInventory" : "none")})";
