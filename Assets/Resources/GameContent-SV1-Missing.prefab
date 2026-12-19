@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8124564578836043920
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8307966264711421601}
+  - component: {fileID: 3223599661520040207}
+  m_Layer: 0
+  m_Name: GameContent-SV1-Missing
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8307966264711421601
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8124564578836043920}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3223599661520040207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8124564578836043920}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d8eb214a7e3a4679a2ab9adf0294e93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _playerPrefab: {fileID: 7925771289264289285, guid: 1b59ef4cca99749c29d23734cf9f685a, type: 3}
+  _itemPrefabs:
+  - key: candle
+    prefab: {fileID: 267425836237359750, guid: 7e350bfac90fa4d94b74bf4a90e23426, type: 3}
+  - key: key
+    prefab: {fileID: 5569388205978000809, guid: 5d2167bafee364e44a44354c49dc60e1, type: 3}
+  - key: masterkey
+    prefab: {fileID: 6338236194049139430, guid: ce49b49a639ba4e00ac5d1ca6afb5dd4, type: 3}
+  - key: bell
+    prefab: {fileID: 3214115075657010977, guid: 6e943b6a853564df9983181096881678, type: 3}
+  - key: plank
+    prefab: {fileID: 3580008748744878130, guid: 48f880fb51d8644c09f35caedc4c59dd, type: 3}
+  - key: grappling
+    prefab: {fileID: 8253045725838849897, guid: 777dedb1839864990adbc92a2b7afc73, type: 3}
+  - key: sword
+    prefab: {fileID: 0}
+  - key: whip
+    prefab: {fileID: 0}

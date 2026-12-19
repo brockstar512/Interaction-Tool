@@ -26,5 +26,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/MP55EdgeB.unity
     guid: b161fde7270fa4d9eb14a7bca74a1f9b
+  - enabled: 1
+    path: Assets/Scenes/SV1NoHarness.unity
+    guid: 3f25dd2586fc94a3ca9e4681514019fb
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
