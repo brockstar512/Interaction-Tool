@@ -539,6 +539,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f1be1b61483c46579975710c2f6a056c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _id: 
 --- !u!4 &1249788987
 Transform:
   m_ObjectHideFlags: 0
@@ -763,6 +764,10 @@ MonoBehaviour:
     prefab: {fileID: 5569388205978000809, guid: 5d2167bafee364e44a44354c49dc60e1, type: 3}
   - key: masterkey
     prefab: {fileID: 6338236194049139430, guid: ce49b49a639ba4e00ac5d1ca6afb5dd4, type: 3}
+  - key: sword
+    prefab: {fileID: 2434671621564838495, guid: 3709cdd6fc4fb42828f96d6fe992f794, type: 3}
+  - key: whip
+    prefab: {fileID: 791976739469404713, guid: 54c5f4c91bdd14df7ba70caf2ff2f1d3, type: 3}
   _restoreSameFrame: 0
   _roundTripTargetScene: Move and Slide sample
 --- !u!4 &1617756248
