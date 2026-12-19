@@ -17,9 +17,10 @@ namespace IT.Segments.EditorTools
     //
     // MP55EdgeA (10 x 8 segments):   D (locked Slide in from A's top)
     //                                A ── Slide ──► B ── Transport 'c-arrive' ──► C ── Scene ▼ MP55EdgeB 'b-arrive'
-    //   A: default marker + 2 child points; doors "C" (→ c-arrive) and "Single" (→ a-single)
+    //   A: default marker + 2 child points; doors "Door to C" (→ c-arrive) and "Door: single point" (→ a-single)
     //   B: Left = Slide (back to A); Top = Transport → A with the UNKNOWN id 'nope' (OQ-5(a) fallback)
-    //   C: marker 'c-arrive' + 3 child points (4 points); marker 'a-single' with no children
+    //   B: also marker 'a-single' with no children (moved from C at the 5.5 sweep so the two doors land visibly apart)
+    //   C: marker 'c-arrive' + 3 child points (4 points)
     // MP55EdgeB: segment E (Top = Scene → MP55EdgeA 'c-arrive'); default marker + 1 child; 'b-arrive' + 3.
     // Both: a scene-placed P1 (5.4 R2 fixture rule), the HUD prefab, the PlayerStateDebugHarness with
     // its Player Prefab (direct play has no other source: without it P2 is not carried and nobody
