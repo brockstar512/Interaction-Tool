@@ -33,16 +33,31 @@ namespace IT.Player.Status
             var kb = Keyboard.current;
             if (kb == null || !kb.tKey.wasPressedThisFrame) return;
 
+            // Clean-up rung: step to the next slot HELD by a registered player, else All. Slots
+            // nobody holds (never joined, left, out of lives) are skipped.
             int max = IT.Boot.SystemsRoot.Instance?.Config?.MaxPlayers ?? IT.Core.Config.GameConfig.FallbackMaxPlayers;
-            int next = Target == null ? 1 : int.Parse(Target.Substring(1)) + 1;
-            Target = next > max ? null : $"P{next}";
+            int from = Target == null ? 1 : int.Parse(Target.Substring(1)) + 1;
+            string chosen = null;
+            for (int n = from; n <= max && chosen == null; n++)
+                if (SlotHeld($"P{n}")) chosen = $"P{n}";
+            Target = chosen;
             Debug.Log($"[DebugKeys] target → {Label}");
+        }
+
+        static bool SlotHeld(string slot)
+        {
+            var roster = PlayerRoster.TryGetInstance();
+            if (roster == null) return false;
+            foreach (var w in roster.Wrappers)
+                if (w != null && w.PlayerId == slot) return true;
+            return false;
         }
 
         void OnGUI()
         {
+            // Clean-up rung (Q-1 ruling): TOP-CENTRE, so it does not sit on P2's top-right HUD panel.
             const float w = 170f, h = 24f;
-            GUI.Box(new Rect(Screen.width - w - 8f, 8f, w, h), $"Debug keys (T): {Label}");
+            GUI.Box(new Rect((Screen.width - w) * 0.5f, 8f, w, h), $"Debug keys (T): {Label}");
         }
     }
 }

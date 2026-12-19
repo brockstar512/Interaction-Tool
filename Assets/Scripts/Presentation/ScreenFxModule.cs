@@ -22,6 +22,8 @@ namespace IT.Presentation
         // Handler references so Unhook removes EXACTLY what Hook added (no
         // dangling lambda can outlive the module and call into it destroyed).
         readonly Dictionary<PlayerWrapper, System.Action<int, int>> _healthHandlers = new();
+        // Clean-up rung #39: HealthRestored handlers, same removal discipline as above.
+        readonly Dictionary<PlayerWrapper, System.Action<int, int>> _restoreHandlers = new();
 
         void Awake()
         {
@@ -81,6 +83,13 @@ namespace IT.Presentation
                 System.Action<int, int> handler = (current, max) => OnHealthChanged(wrapper, current);
                 _healthHandlers[wrapper] = handler;     // HealthChanged args = (current, max) — Health.cs invoke sites
                 health.HealthChanged += handler;
+                // Clean-up rung #39 (review R-10's pattern, as PlayerStatusManager): a restore
+                // fires HealthRestored BEFORE its HealthChanged, so resyncing the baseline here
+                // means a load / Continue / Scene edge / rejoin / scenario state below max is
+                // not read as a hit.
+                System.Action<int, int> restored = (current, max) => OnHealthRestored(wrapper, current);
+                _restoreHandlers[wrapper] = restored;
+                health.HealthRestored += restored;
             }
             Recount();
         }
@@ -101,6 +110,12 @@ namespace IT.Presentation
                 _healthHandlers.Remove(wrapper);
                 var health = wrapper.GetComponent<IT.Core.Combat.Health>();
                 if (health != null) health.HealthChanged -= handler;
+            }
+            if (_restoreHandlers.TryGetValue(wrapper, out var restored))
+            {
+                _restoreHandlers.Remove(wrapper);
+                var health = wrapper.GetComponent<IT.Core.Combat.Health>();
+                if (health != null) health.HealthRestored -= restored;
             }
             Recount();
         }
@@ -131,9 +146,16 @@ namespace IT.Presentation
             _lastHealth[wrapper] = current;
             if (current < last && last != int.MaxValue)   // a decrease = damage → flash
             {
+                Debug.Log($"[ScreenFx] {wrapper.PlayerId} damage flash ({last} → {current})");   // clean-up rung #39 evidence
                 StopCoroutine(nameof(FlashRoutine));
                 StartCoroutine(nameof(FlashRoutine));
             }
+        }
+
+        void OnHealthRestored(PlayerWrapper wrapper, int current)
+        {
+            _lastHealth[wrapper] = current;
+            Debug.Log($"[ScreenFx] {wrapper.PlayerId} health restored to {current} — baseline reset, no flash");
         }
 
         IEnumerator FlashRoutine()

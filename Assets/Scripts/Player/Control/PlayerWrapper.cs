@@ -324,7 +324,10 @@ namespace IT.Player.Control
             // 5.4 R6 sweep (owner-authorized, observability only): the unplug / Suspended state was
             // silent (B-11 passed on observation only). Also fires on the Builder's Suspended
             // restore/arrival and the debug P key — the device field says which (empty = device-less).
-            Debug.Log($"[PlayerWrapper] {PlayerId} suspended — device '{_deviceId}'");
+            // Clean-up rung S8-2: Awake's device-less Suspend runs before PlayerId is assigned, and
+            // Register logs "spawned device-less" for that case, so a nameless line is skipped.
+            if (!string.IsNullOrEmpty(PlayerId))
+                Debug.Log($"[PlayerWrapper] {PlayerId} suspended — device '{_deviceId}'");
             StateChanged?.Invoke(this);
         }
 

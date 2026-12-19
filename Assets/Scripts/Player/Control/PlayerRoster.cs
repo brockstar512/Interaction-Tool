@@ -167,7 +167,11 @@ namespace IT.Player.Control
         // which is B-4's FIFO fixture; UNSCALED auto-dismiss so it runs while
         // paused). Null-soft, the SpawnManager game-over posture: no Screen
         // module → the warn above stands alone.
-        void ShowRejectToast(string text)
+        // Clean-up rung S8-3: dedupeKey = the reject reason, so a toast already showing or queued
+        // is not queued again. S8-5: stillValid = the reject's cause; the screen module drops a
+        // queued toast whose cause no longer holds when it reaches the front (e.g. a policy-locked
+        // reject raised under the pause menu, shown only after the menu reopened joining).
+        void ShowRejectToast(string text, string dedupeKey, System.Func<bool> stillValid)
         {
             var screen = SystemsRoot.Instance != null && SystemsRoot.Instance.Presentation != null
                 ? SystemsRoot.Instance.Presentation.Screen : null;
@@ -177,8 +181,30 @@ namespace IT.Player.Control
                 Body = text,
                 AutoDismissSeconds = 2.5f,
                 Options = new (string, System.Action)[] { ("OK", () => { }) },
+                DedupeKey = dedupeKey,
+                StillValid = stillValid,
             });
         }
+
+        // Clean-up rung S8-6: both detection sources (the raw listener and the InputUser callback)
+        // route the same press on the same frame. A join exits the second call on OwnsDevice; a
+        // reject owns nothing, so it is recorded here for one frame (the MarkSeated shape) and the
+        // second call exits. One press = one reject line and one toast.
+        readonly List<InputDevice> _rejectedDevices = new();
+        int _rejectedFrame = -1;
+
+        void MarkRejected(InputDevice device)
+        {
+            if (_rejectedFrame != Time.frameCount)
+            {
+                _rejectedDevices.Clear();
+                _rejectedFrame = Time.frameCount;
+            }
+            _rejectedDevices.Add(device);
+        }
+
+        bool RejectedThisFrame(InputDevice device)
+            => device != null && _rejectedFrame == Time.frameCount && _rejectedDevices.Contains(device);
         void OnSceneUnloaded(Scene s) => _heldByDevice.Clear();   // R3: ruling-ii safety net (flush only — mid-transition, policy stays)
 
         // Called by PlayerWrapper.Awake() — idempotent.
@@ -358,6 +384,9 @@ namespace IT.Player.Control
             foreach (var w in _wrappers)
                 if (w.OwnsDevice(device)) return;
 
+            // Clean-up rung S8-6: the other detection source already rejected this press.
+            if (RejectedThisFrame(device)) return;
+
             // IO.1 Part A (OQ-A1 ruled): an ARMED cycle claim outranks the Suspended reconnect
             // below — explicit intent beats implicit reconnect, for the arming menu only. Placed
             // after OwnsDevice and BEFORE the Suspended branch, the Start filter, the policy gate
@@ -426,8 +455,20 @@ namespace IT.Player.Control
             if (!(JoinPolicy?.AllowJoin(device) ?? true))
             {
                 if (!isStartPress) return;   // 4.6.2 R6.3: rejects are LOUD only on Start (a returning device's other buttons stay silent)
+                MarkRejected(device);        // clean-up rung S8-6 (covers the quiet branch below too)
+                // Clean-up rung S8-4 (roster-only; the transporter is unchanged): during a
+                // transition a carried player's device is released until ARRIVE re-pairs it. It is
+                // remembered with a free slot (Deregister freed it), so it computes reclaimable: a
+                // returning player, not a joiner. One plain line, no toast. A pad that never joined
+                // is not remembered and still takes the loud reject below (5.4 R-12 unchanged).
+                if (JoinPolicy is TransitionGatePolicy && reclaimable)
+                {
+                    Debug.Log($"[PlayerRoster] Start from '{deviceId}' during a transition — a returning player, not a join (no toast)");
+                    return;
+                }
                 Debug.LogWarning($"[PlayerRoster] join rejected — policy locked; device '{PlayerWrapper.DeriveDeviceId(device)}' ignored.");
-                ShowRejectToast("Can't join right now.");   // 4.6.2 R5 (OQ-F(i))
+                ShowRejectToast("Can't join right now.", "reject:policy-locked",
+                    () => !(JoinPolicy?.AllowJoin(device) ?? true));   // 4.6.2 R5 (OQ-F(i)); S8-5: stale once joining is allowed
                 return;
             }
 
@@ -444,7 +485,10 @@ namespace IT.Player.Control
                 if (_gameOverReservedSlots.Contains(rememberedSlot))
                 {
                     Debug.LogWarning($"[PlayerRoster] join rejected — slot game-over-reserved; device '{deviceId}' ignored.");
-                    ShowRejectToast("That player is out of lives — no rejoining this run.");   // 4.6.2 R5 (OQ-F(i))
+                    MarkRejected(device);   // clean-up rung S8-6
+                    var reservedSlot = rememberedSlot;
+                    ShowRejectToast("That player is out of lives — no rejoining this run.", "reject:game-over-reserved",
+                        () => _gameOverReservedSlots.Contains(reservedSlot));   // 4.6.2 R5 (OQ-F(i)); S8-5
                     return;
                 }
                 if (!SlotHeld(rememberedSlot))
@@ -469,7 +513,9 @@ namespace IT.Player.Control
                 // is R3.1's policy-locked). Device-already-paired stays deliberately UNLOGGED
                 // (owner-sanctioned §5.J deviation — spam-prohibitive at the event layer).
                 Debug.LogWarning($"[PlayerRoster] join rejected — session full ({PresentSlots()} present); device '{deviceId}' ignored.");
-                ShowRejectToast("Game is full.");   // 4.6.2 R5 (OQ-F(i))
+                MarkRejected(device);   // clean-up rung S8-6
+                ShowRejectToast("Game is full.", "reject:session-full",
+                    () => _wrappers.Count >= _maxPlayers);   // 4.6.2 R5 (OQ-F(i)); S8-5
             }
 
             // Belt-and-suspenders (mirrors TryJoin's PendingJoinDevice clear): if nothing consumed

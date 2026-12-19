@@ -190,8 +190,12 @@ namespace IT.Testing
                 typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             panelGo.transform.SetParent(canvasGo.transform, false);
             var panel = (RectTransform)panelGo.transform;
-            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0f, 1f);
-            panel.anchoredPosition = new Vector2(24f, -24f);
+            // Clean-up rung (TS.2 open item, owner-ruled 2026-12-19): BOTTOM-LEFT and 520 wide, so it
+            // clears the centred prompt window (left edge ≈ x 609 in these 1920×1080 units at 16:9;
+            // 24 + 520 + 48 padding = 592) and the top-left HUD. A Game view narrower than 16:9
+            // moves the window's edge in, and a long row may touch it again (named limit).
+            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0f, 0f);
+            panel.anchoredPosition = new Vector2(24f, 24f);
             var bg = panelGo.GetComponent<Image>();
             bg.color = new Color(0f, 0f, 0f, 0.78f);
             bg.raycastTarget = false;
@@ -203,8 +207,8 @@ namespace IT.Testing
             var fitter = panelGo.GetComponent<ContentSizeFitter>();
             fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            _rowText = BuildText(panel, "Row", 40, FontStyle.Bold, 1100f);
-            _hintText = BuildText(panel, "Hint", 28, FontStyle.Normal, 1100f);
+            _rowText = BuildText(panel, "Row", 32, FontStyle.Bold, 520f);     // was 40 / 1100 (owner confirms 32 readable: row CU-TS2a)
+            _hintText = BuildText(panel, "Hint", 24, FontStyle.Normal, 520f); // was 28 / 1100
         }
 
         static Text BuildText(Transform parent, string name, int size, FontStyle style, float width)

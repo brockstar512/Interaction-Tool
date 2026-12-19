@@ -23,6 +23,12 @@ namespace IT.Presentation
         // read). false (default) = no change for existing callers. Set only by Title, the slot
         // picker and GAME OVER (S-F1).
         public bool PadNavigable;
+        // Clean-up rung S8-3: non-null = Enqueue drops this request if the current one or a queued
+        // one has the same key (no toast pile-up). null (default) = no dedupe; existing callers unchanged.
+        public string DedupeKey;
+        // Clean-up rung S8-5: non-null = checked when this request reaches the FRONT of the queue;
+        // false = dropped, not shown (its cause no longer holds). null (default) = always shown.
+        public Func<bool> StillValid;
     }
 
     // DQ-1(c): typed per-surface contracts. Surface 2 ships in this story; the

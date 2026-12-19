@@ -47,8 +47,36 @@ namespace IT.Presentation
                 ShowNow(request);
                 return;
             }
+            // Clean-up rung S8-3: a keyed request already showing or queued is not queued again.
+            if (request.DedupeKey != null
+                && ((_current != null && _current.DedupeKey == request.DedupeKey)
+                    || _queue.Exists(q => q.DedupeKey == request.DedupeKey)))
+            {
+                Debug.Log($"[ScreenPrompt] duplicate dropped ('{request.DedupeKey}')");
+                return;
+            }
             if (_current == null) ShowNow(request);
             else _queue.Add(request);
+        }
+
+        // Clean-up rung S8-5: the ONE dequeue (DismissCurrent and Choose both use it). Skips a
+        // queued request whose StillValid() is false, then shows the next, or closes the window.
+        void ShowNextQueued()
+        {
+            while (_queue.Count > 0)
+            {
+                var next = _queue[0];
+                _queue.RemoveAt(0);
+                if (next.StillValid != null && !next.StillValid())
+                {
+                    Debug.Log($"[ScreenPrompt] queued '{next.DedupeKey ?? next.Body}' dropped — no longer applies");
+                    continue;
+                }
+                ShowNow(next);
+                return;
+            }
+            StopAllCoroutines();
+            StartCoroutine(CloseRoutine());
         }
 
         // 4.6.2 R5 (OQ-F(i)): unscaled show-timestamp for the toast auto-dismiss.
@@ -108,17 +136,7 @@ namespace IT.Presentation
         {
             if (_current == null) return;
             _current = null;
-            if (_queue.Count > 0)
-            {
-                var next = _queue[0];
-                _queue.RemoveAt(0);
-                ShowNow(next);
-            }
-            else
-            {
-                StopAllCoroutines();
-                StartCoroutine(CloseRoutine());
-            }
+            ShowNextQueued();
         }
 
         void Choose(int index)
@@ -128,17 +146,7 @@ namespace IT.Presentation
             _current = null;
             chosen.Options[index].onChosen?.Invoke();
             if (_current != null) return;      // the callback enqueued/preempted — it already owns the window
-            if (_queue.Count > 0)
-            {
-                var next = _queue[0];
-                _queue.RemoveAt(0);
-                ShowNow(next);
-            }
-            else
-            {
-                StopAllCoroutines();
-                StartCoroutine(CloseRoutine());
-            }
+            ShowNextQueued();
         }
 
         System.Collections.IEnumerator CloseRoutine()

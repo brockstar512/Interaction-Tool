@@ -104,12 +104,31 @@ namespace IT.Player.HUD
             }
 
             PlayerStatusHUD result = Instantiate(playerHUDPrefab, this.transform);
+            PlaceBySlot((RectTransform)result.transform, playerId);   // clean-up rung (QA #40, Q-1 ruled)
             result.BuildHUD(player);
             _panels[playerId] = result;
             // R5.1 (L5 sweep observability): first-spawn build; the count contrasts with the rebind line
             // above so "built once then rebound, count stays 1" reads straight off the console.
             Debug.Log($"[HUDManager] {playerId} HUD built (new panel; {transform.childCount} total)");
             return result;
+        }
+
+        // Clean-up rung (QA #40, owner Q-1 ruling 2026-12-19: pulled forward from Story 7.2, minimal):
+        // the panel prefab's anchor box (top-left, stretch anchors) is moved by slot so panels no
+        // longer stack: P1 top-left, P2 top-right, P3 under P1, P4 under P2. Same box size; only the
+        // anchors move. Story 7.2 keeps styling and the reconnect overlay. A non-"P<n>" id keeps the
+        // prefab's box.
+        static void PlaceBySlot(RectTransform rect, string playerId)
+        {
+            if (rect == null || playerId == null || playerId.Length < 2 || playerId[0] != 'P'
+                || !int.TryParse(playerId.Substring(1), out int n) || n < 1) return;
+            float w = rect.anchorMax.x - rect.anchorMin.x;
+            float h = rect.anchorMax.y - rect.anchorMin.y;
+            int col = (n - 1) % 2, row = (n - 1) / 2;
+            float left = col == 0 ? 0f : 1f - w;
+            float top = 1f - row * h;
+            rect.anchorMin = new Vector2(left, top - h);
+            rect.anchorMax = new Vector2(left + w, top);
         }
 
         // PB.4 R4 wrote this as dead-by-design; 4.6.3 wires its FIRST CALLER (§5.C
