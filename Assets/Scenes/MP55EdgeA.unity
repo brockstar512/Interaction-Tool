@@ -218,7 +218,7 @@ GameObject:
   - component: {fileID: 65750805}
   - component: {fileID: 65750804}
   m_Layer: 0
-  m_Name: Label Single
+  m_Name: "Label Door: single point"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -247,7 +247,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 65750802}
-  m_Text: Single
+  m_Text: "Door: single point"
   m_OffsetZ: 0
   m_CharacterSize: 0.2
   m_LineSpacing: 1
@@ -1265,7 +1265,7 @@ GameObject:
   - component: {fileID: 718131739}
   - component: {fileID: 718131738}
   m_Layer: 0
-  m_Name: Label C
+  m_Name: Label Door to C
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1294,7 +1294,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 718131736}
-  m_Text: C
+  m_Text: Door to C
   m_OffsetZ: 0
   m_CharacterSize: 0.2
   m_LineSpacing: 1
