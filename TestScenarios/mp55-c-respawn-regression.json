@@ -40,7 +40,7 @@
     },
     {
       "id": "MP-RR-L1",
-      "text": "Four deaths: three respawns, then game over\n1. KEYBOARD: K. Check: P1 comes back, HUD shows 2 lives\n2. KEYBOARD: K. Check: P1 comes back, HUD shows 1 life\n3. KEYBOARD: K. Check: P1 comes back, HUD shows 0 lives\n4. KEYBOARD: K. Check: game over shows and P1 does not come back\nAfter marking: Stop",
+      "text": "Deaths until game over\n1. Check: the HUD shows 2 lives (MP-RR-13's K used one)\n2. KEYBOARD: K. Check: P1 comes back, HUD shows 1 life\n3. KEYBOARD: K. Check: P1 comes back, HUD shows 0 lives\n4. KEYBOARD: K. Check: game over shows and P1 does not come back\nAfter marking: Stop",
       "expectTags": [
         "[SpawnManager]"
       ]
