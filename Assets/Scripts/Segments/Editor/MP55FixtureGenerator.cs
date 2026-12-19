@@ -130,7 +130,8 @@ namespace IT.Segments.EditorTools
             new GameObject("PlayerStateDebugHarness").AddComponent<PlayerStateDebugHarness>();
         }
 
-        static SegmentBounds Segment(string id, Vector2 center, Color tint)
+        // SV-1 Part C reuses Segment / Edge / Marker / Label (internal, behaviour unchanged).
+        internal static SegmentBounds Segment(string id, Vector2 center, Color tint)
         {
             var go = new GameObject($"Segment {id}");
             go.transform.position = center;
@@ -155,7 +156,7 @@ namespace IT.Segments.EditorTools
             return seg;
         }
 
-        static void Edge(SegmentBounds seg, string field, EdgeBehavior behavior,
+        internal static void Edge(SegmentBounds seg, string field, EdgeBehavior behavior,
                          SegmentBounds target = null, SceneAsset scene = null, string spawnId = "")
         {
             var cfg = seg.GetComponent<SegmentConfig>() ?? seg.gameObject.AddComponent<SegmentConfig>();
@@ -169,7 +170,7 @@ namespace IT.Segments.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void Marker(string id, Vector2 pos, Vector2[] children)
+        internal static void Marker(string id, Vector2 pos, Vector2[] children)
         {
             var go = new GameObject(string.IsNullOrEmpty(id) ? "SpawnMarker (default)" : $"SpawnMarker {id}");
             go.transform.position = pos;
@@ -201,7 +202,7 @@ namespace IT.Segments.EditorTools
             Label(go.transform, label, new Vector2(0f, 0.9f), 0.2f);
         }
 
-        static void Label(Transform parent, string text, Vector2 local, float size)
+        internal static void Label(Transform parent, string text, Vector2 local, float size)
         {
             var go = new GameObject($"Label {text}");
             go.transform.SetParent(parent, false);
