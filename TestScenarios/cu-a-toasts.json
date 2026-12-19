@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "id": "cu-a-toasts",
+    "intent": "Clean-up rung (Unity 59f0cdc): spawn log (S8-2), one reject per press (S8-6), no stale toast after the pause (S8-5), no pile-up (S8-3), B-4 re-run, T skips empty slots, row box clear of the pause window and readable. One pad, P1 on the keyboard.",
+    "bootPath": "direct",
+    "startScene": "Move and Slide sample",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "",
+    "saveSlots": [],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "CU-S8-2",
+      "text": "No blank name in the spawn line\n1. Check (Console, search 'suspended'): no '[PlayerWrapper]  suspended' line with no player name\n2. Check: '[PlayerRoster] P1 spawned device-less' is there\n3. KEYBOARD: walk P1 a step (P1 takes the keyboard)\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerWrapper]",
+        "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "CU-TS2a",
+      "text": "This box: placed clear, and still readable\n1. Check: this box is bottom-left and does not touch the HUD\n2. Check: this text is still easy to read (it is smaller than before: 32 px, was 40)\n3. KEYBOARD: Escape (pause)\n4. Check: this box does not touch the pause window\n5. KEYBOARD: choose Resume (number)\nIf the text is too small, mark fail and say so in the report\nKeep playing after marking",
+      "expectTags": [
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "CU-S8-6+S8-5",
+      "text": "One Start, one refusal, and no stale message\n1. KEYBOARD: Escape (pause; the pad has not joined)\n2. PAD: Start once\n3. Check (Console): ONE 'join rejected — policy locked' line, not two\n4. KEYBOARD: choose Resume (number)\n5. Check: no can't-join message shows after the menu closes\n6. Check (Console): a 'dropped — no longer applies' line\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[ScreenPrompt]",
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "CU-S8-3",
+      "text": "Many presses, one message\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the box at the top centre says P2\n3. KEYBOARD: K until P2 is out of lives (P2 does not come back)\n4. PAD: press Start five times, quickly\n5. Check: ONE 'out of lives' message shows and goes away by itself. No second one follows\n6. When it is gone, PAD: Start once\n7. Check: the message shows again\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[ScreenPrompt]",
+        "[DebugKeys]"
+      ]
+    },
+    {
+      "id": "CU-T1",
+      "text": "T skips players who are not in the game\n1. KEYBOARD: T until the box at the top centre says All\n2. KEYBOARD: T. Check: the box says P1\n3. KEYBOARD: T. Check: the box says All (P2 is out of lives; P3 and P4 never joined)\nKeep playing after marking",
+      "expectTags": [
+        "[DebugKeys]"
+      ]
+    },
+    {
+      "id": "CU-B4",
+      "text": "A message that still applies waits for the pause (B-4 re-run)\n1. KEYBOARD: Escape (pause)\n2. PAD: Start once\n3. Check: the pause window stays; no message on top of it\n4. KEYBOARD: choose Resume (number)\n5. Check: the 'out of lives' message shows after the menu closes, then goes away by itself\nAfter marking: Stop",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[Pause]"
+      ]
+    }
+  ]
+}

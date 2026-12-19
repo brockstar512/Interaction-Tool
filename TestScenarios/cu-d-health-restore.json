@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "id": "cu-d-health-restore",
+    "intent": "Clean-up rung (Unity 59f0cdc) #39: no red flash on a restore below full health (load through Boot, Continue); damage still flashes (W-3). Row box clear of the GAME OVER window. PB1Test; no items (SV-1 not in play).",
+    "bootPath": "bootstrap",
+    "startScene": "PB1Test",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": true,
+    "markers": [],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "PB1Test",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 5,
+            "lives": 1,
+            "items": [],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "CU-39a",
+      "text": "No flash on a load below full health\n1. Check: the HUD shows P1 at 5 health\n2. Check (Console): '[ScreenFx] P1 health restored to 5 — baseline reset' and no 'damage flash' line\n3. KEYBOARD: H\n4. Check: the screen flashes red once (damage still flashes)\nKeep playing after marking",
+      "expectTags": [
+        "[SpawnState]",
+        "[ScreenFx]",
+        "[DebugKeys]"
+      ]
+    },
+    {
+      "id": "CU-39c+TS2b",
+      "text": "No flash after Continue, and this box clear of GAME OVER\n1. KEYBOARD: K until game over\n2. Check: this box does not touch the GAME OVER window\n3. Choose Continue\n4. Check: P1 comes back at 5 health and the screen does not flash red\n5. Check (Console): 'baseline reset' after the Continue, and no 'damage flash' after it\nAfter marking: Stop",
+      "expectTags": [
+        "[SpawnState]",
+        "[ScreenFx]",
+        "[SpawnManager]"
+      ]
+    }
+  ]
+}

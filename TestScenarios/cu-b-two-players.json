@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "id": "cu-b-two-players",
+    "intent": "Clean-up rung (Unity 59f0cdc): HUD panels by slot (QA #40); T visits only players in the game; a carried player's Start during a Scene-edge fade is not a join (S8-4); no red flash on arrival (#39).",
+    "bootPath": "direct",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "c-arrive",
+      "a-single"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": true,
+    "p1": {
+      "playerId": "P1",
+      "deviceId": "",
+      "wrapperState": 0,
+      "currentHealth": 3,
+      "lives": 3,
+      "items": [],
+      "currentItemIndex": 0,
+      "activeStatuses": []
+    }
+  },
+  "rows": [
+    {
+      "id": "CU-HUD",
+      "text": "Each player's HUD has its own corner\n1. PAD: Start (P2 joins)\n2. Check: P1's panel is top-left and P2's is top-right. Neither covers the other\n3. Check: the debug-key box is at the top centre, not on P2's panel\nKeep playing after marking",
+      "expectTags": [
+        "[HUDManager]",
+        "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "CU-T2",
+      "text": "T visits only players who are in\n1. KEYBOARD: T three times, reading the box at the top centre each time\n2. Check: P1, then P2, then All (no P3, no P4)\nKeep playing after marking",
+      "expectTags": [
+        "[DebugKeys]"
+      ]
+    },
+    {
+      "id": "CU-S8-4+39b",
+      "text": "Start during a Scene-edge fade, and no flash on arrival\n1. Walk both players into Segment C\n2. KEYBOARD: T until the box says All, then H once (red flash: expected, this is damage)\n3. KEYBOARD: walk P1 down out of the bottom of Segment C\n4. PAD: press Start the moment the screen starts to fade\n5. Check: no can't-join message. Both land in MP55EdgeB and P2 moves on the pad\n6. Check: no red flash when they land\n7. Check (Console): a 'returning player, not a join' line, no 'join rejected' line, and '[ScreenFx] … baseline reset' for both\nIf Start came after the fade, Stop and start this row again\nAfter marking: Stop",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[Transition]",
+        "[ScreenFx]"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "id": "cu-c-unjoined-fade",
+    "intent": "Clean-up rung (Unity 59f0cdc), 5.4 R-12 join-mid-cover re-run: a pad that never joined is still refused during a Scene-edge fade.",
+    "bootPath": "direct",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "c-arrive",
+      "a-single"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": true,
+    "p1": {
+      "playerId": "P1",
+      "deviceId": "",
+      "wrapperState": 0,
+      "currentHealth": 3,
+      "lives": 3,
+      "items": [],
+      "currentItemIndex": 0,
+      "activeStatuses": []
+    }
+  },
+  "rows": [
+    {
+      "id": "CU-R12",
+      "text": "A pad that never joined is still refused during a fade\nDo not join the pad\n1. KEYBOARD: walk P1 into Segment C, then down out of its bottom\n2. PAD: press Start the moment the screen starts to fade\n3. Check: the can't-join message shows\n4. Check (Console): 'join rejected — policy locked', and no 'returning player' line\nIf Start came after the fade, Stop and start this row again\nAfter marking: Stop",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[Transition]"
+      ]
+    }
+  ]
+}
