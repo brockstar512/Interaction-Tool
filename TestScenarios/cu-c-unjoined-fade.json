@@ -35,7 +35,7 @@
   "rows": [
     {
       "id": "CU-R12",
-      "text": "A pad that never joined is still refused during a fade\nDo not join the pad\n1. KEYBOARD: walk P1 into Segment C, then down out of its bottom\n2. PAD: press Start the moment the screen starts to fade\n3. Check: the can't-join message shows\n4. Check (Console): 'join rejected — policy locked', and no 'returning player' line\nIf Start came after the fade, Stop and start this row again\nAfter marking: Stop",
+      "text": "A pad that never joined is still refused during a fade\nDo not join the pad\n1. KEYBOARD: P1 walk right out of the blue area (A) into the green area (B), then right again into the brown area (C). The B to C crossing fades briefly: that is not the fade this row means. The Scene edge is the bottom of the brown area. Walk P1 down out of it\n2. PAD: press Start the moment the screen starts to fade\n3. Check: the can't-join message shows\n4. Check (Console): 'join rejected — policy locked', and no 'returning player' line\nIf Start came after the fade, Stop and start this row again\nAfter marking: Stop",
       "expectTags": [
         "[PlayerRoster]",
         "[Transition]"

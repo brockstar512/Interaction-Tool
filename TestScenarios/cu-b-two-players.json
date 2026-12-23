@@ -50,7 +50,7 @@
     },
     {
       "id": "CU-S8-4+39b",
-      "text": "Start during a Scene-edge fade, and no flash on arrival\n1. Walk both players into Segment C\n2. KEYBOARD: T until the box says All, then H once (red flash: expected, this is damage)\n3. KEYBOARD: walk P1 down out of the bottom of Segment C\n4. PAD: press Start the moment the screen starts to fade\n5. Check: no can't-join message. Both land in MP55EdgeB and P2 moves on the pad\n6. Check: no red flash when they land\n7. Check (Console): a 'returning player, not a join' line, no 'join rejected' line, and '[ScreenFx] … baseline reset' for both\nIf Start came after the fade, Stop and start this row again\nAfter marking: Stop",
+      "text": "Start during a Scene-edge fade, and no flash on arrival\n1. KEYBOARD and PAD: both players walk right out of the blue area (A) into the green area (B), then right again into the brown area (C). The B to C crossing fades briefly: that is not the fade this row means. The Scene edge is the bottom of the brown area\n2. KEYBOARD: T until the box says All, then H once (red flash: expected, this is damage)\n3. KEYBOARD: walk P1 down out of the bottom of Segment C\n4. PAD: press Start the moment the screen starts to fade\n5. Check: no can't-join message. Both land in MP55EdgeB and P2 moves on the pad\n6. Check: no red flash when they land\n7. Check (Console): a 'returning player, not a join' line, no 'join rejected' line, and '[ScreenFx] … baseline reset' for both\nIf Start came after the fade, Stop and start this row again\nAfter marking: Stop",
       "expectTags": [
         "[PlayerRoster]",
         "[Transition]",

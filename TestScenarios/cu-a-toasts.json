@@ -61,9 +61,10 @@
     },
     {
       "id": "CU-B4",
-      "text": "A message that still applies waits for the pause (B-4 re-run)\n1. KEYBOARD: Escape (pause)\n2. PAD: Start once\n3. Check: the pause window stays; no message on top of it\n4. KEYBOARD: choose Resume (number)\n5. Check: the 'out of lives' message shows after the menu closes, then goes away by itself\nAfter marking: Stop",
+      "text": "A press during the pause leaves no message behind (B-4 re-run)\n1. KEYBOARD: Escape (pause)\n2. PAD: Start once. While the game is paused every Start is refused as 'can't join right now', before the out-of-lives check, so the 'out of lives' message cannot show in this row\n3. Check: the pause window stays; no message on top of it\n4. KEYBOARD: choose Resume (number)\n5. Check: no message shows after the menu closes\n6. Check (Console): one 'join rejected — policy locked' line, then 'queued 'reject:policy-locked' dropped — no longer applies'\nAfter marking: Stop",
       "expectTags": [
         "[PlayerRoster]",
+        "[ScreenPrompt]",
         "[Pause]"
       ]
     }
