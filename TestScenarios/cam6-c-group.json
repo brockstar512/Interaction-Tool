@@ -69,6 +69,30 @@
       ]
     },
     {
+      "id": "CAM-26",
+      "text": "Slide pan into a Slide area\n1. KEYBOARD and PAD: walk both players right out of the blue area into the green area (W). Keep them close\n2. KEYBOARD: walk P1 right out of green into the brown area (S1)\n3. Check: the view pans to brown over about half a second; P1 keeps walking during the pan; P2 is brought along\n4. Check (Console): '[Camera] slide pan 'W'→'S1' started', then '… done', and '[EdgePolicy] slide 'W'→'S1' resolved'\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]",
+        "[EdgePolicy]"
+      ]
+    },
+    {
+      "id": "CAM-27",
+      "text": "Slide back\n1. KEYBOARD: walk P1 left out of brown into green\n2. Check: the view pans back to green; P2 is brought along\n3. Check (Console): '[Camera] slide pan 'S1'→'W' started'\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]",
+        "[EdgePolicy]"
+      ]
+    },
+    {
+      "id": "CAM-28",
+      "text": "Pan between two Slide areas\n1. KEYBOARD: walk P1 right into brown, then right again out of brown into the orange area (S2)\n2. Check: the view pans from brown to orange\n3. Check (Console): '[Camera] slide pan 'S1'→'S2' started'\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]",
+        "[EdgePolicy]"
+      ]
+    },
+    {
       "id": "CAM-25",
       "text": "An unplugged player still counts\n1. KEYBOARD and PAD: bring both players close together in blue\n2. Unplug the pad\n3. KEYBOARD: walk P1 away from P2\n4. Check: P1 stops about 8 units from P2's body\n5. Replug the pad. Check: P2 moves\nAfter marking: Stop, restart the editor",
       "expectTags": [

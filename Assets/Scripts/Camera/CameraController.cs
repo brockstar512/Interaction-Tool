@@ -38,6 +38,20 @@ namespace IT.CameraSystem
 
         float _easeT = -1f;              // < 0 = no ease running
         Vector2 _easeFrom;
+        float _easeSeconds = SegmentEaseSeconds;
+        PanEase _easeCurve = PanEase.EaseInOut;
+        string _panLabel;                // non-null while the running ease is a slide pan (6.3)
+
+        // Story 6.3: a Slide crossing holds the camera on the destination until the edge policy reports
+        // the group moved (SlideResolved), so a lagging player's midpoint cannot pull it back.
+        SegmentBounds _forced;
+        float _forcedUntil;
+        bool _panPending;
+        float _pendingPanSeconds;
+        PanEase _pendingPanEase;
+        string _pendingPanLabel;
+        SegmentRouter _router;
+        MultiplayerEdgePolicy _policy;
 
         string _lastNote;                // de-duplicates the "camera as authored" log lines
 
@@ -55,11 +69,18 @@ namespace IT.CameraSystem
         {
             _transporter = SystemsRoot.Instance != null ? SystemsRoot.Instance.Transporter : null;
             if (_transporter != null) _transporter.CameraRelocateRequested += OnRelocateRequested;
+            // Story 6.3: the crossing starts the pan; the edge policy's SlideResolved ends the hold.
+            _router = SegmentRouter.TryGetInstance();
+            if (_router != null) _router.SlideRequested += OnSlideRequested;
+            _policy = SystemsRoot.Instance != null ? SystemsRoot.Instance.EdgePolicy : null;
+            if (_policy != null) _policy.SlideResolved += OnSlideResolved;
         }
 
         void OnDestroy()
         {
             if (_transporter != null) _transporter.CameraRelocateRequested -= OnRelocateRequested;
+            if (_router != null) _router.SlideRequested -= OnSlideRequested;
+            if (_policy != null) _policy.SlideResolved -= OnSlideResolved;
         }
 
         void LateUpdate()
@@ -80,6 +101,9 @@ namespace IT.CameraSystem
             _behavior = null;
             _hasLogical = false;
             _easeT = -1f;
+            _panLabel = null;
+            _forced = null;
+            _panPending = false;
             _lastNote = null;
             var cfg = SystemsRoot.Instance != null ? SystemsRoot.Instance.Config : null;
             _ppu = cfg != null ? cfg.PixelsPerUnit : IT.Core.Config.GameConfig.FallbackPixelsPerUnit;
@@ -133,7 +157,21 @@ namespace IT.CameraSystem
                 {
                     _easeFrom = _shown;
                     _easeT = 0f;
+                    if (_panPending)
+                    {
+                        _easeSeconds = _pendingPanSeconds;
+                        _easeCurve = _pendingPanEase;
+                        _panLabel = _pendingPanLabel;
+                        Debug.Log($"[Camera] slide pan {_panLabel} started ({_easeSeconds:0.##}s, {_easeCurve})");
+                    }
+                    else
+                    {
+                        _easeSeconds = SegmentEaseSeconds;
+                        _easeCurve = PanEase.EaseInOut;
+                        _panLabel = null;
+                    }
                 }
+                _panPending = false;
             }
             else if (_config != null && _config.CameraMode != _mode)
             {
@@ -164,13 +202,19 @@ namespace IT.CameraSystem
             if (_easeT >= 0f && !immediate)
             {
                 _easeT += Time.deltaTime;
-                float k = Mathf.Clamp01(_easeT / SegmentEaseSeconds);
-                pos = Vector2.Lerp(_easeFrom, target, k * k * (3f - 2f * k));   // smoothstep
-                if (k >= 1f) _easeT = -1f;
+                float k = _easeSeconds > 0f ? Mathf.Clamp01(_easeT / _easeSeconds) : 1f;
+                pos = Vector2.Lerp(_easeFrom, target, SegmentSlideCamera.Evaluate(_easeCurve, k));
+                if (k >= 1f)
+                {
+                    _easeT = -1f;
+                    if (_panLabel != null) Debug.Log($"[Camera] slide pan {_panLabel} done");
+                    _panLabel = null;
+                }
             }
             else if (immediate)
             {
                 _easeT = -1f;
+                _panLabel = null;
             }
 
             Apply(pos);
@@ -184,6 +228,8 @@ namespace IT.CameraSystem
             if (!Bind()) return;
             _segment = null;          // re-pick the arrival's segment
             _hasLogical = false;      // start from the players, not the old framing
+            _forced = null;           // a transition ends any slide hold
+            _panPending = false;
             Step(immediate: true);
             Debug.Log($"[Camera] relocated → {(Vector2)_cam.transform.position}");
         }
@@ -199,8 +245,53 @@ namespace IT.CameraSystem
             return GroupRules.Framing != null && GroupRules.Framing.TryGetTarget(roster.Wrappers, out point);
         }
 
+        // ── slide pan (Story 6.3, DD-6, OQ-9 / OQ-10) ──────────────────────────────────────────
+
+        void OnSlideRequested(SegmentBounds from, SegmentBounds to, SegmentEdge edge, PlayerWrapper who)
+        {
+            if (to == null || to == _segment || to == _forced) return;   // a laggard's crossing, or already there
+            bool slideMode = PanOf(to, out float seconds, out PanEase ease) || PanOf(from, out seconds, out ease);
+            _forced = to;
+            float catchUp = SystemsRoot.Instance != null && SystemsRoot.Instance.Config != null
+                ? SystemsRoot.Instance.Config.SlideCatchUpTimeoutSeconds : 0.5f;
+            if (slideMode)
+            {
+                _panPending = true;
+                _pendingPanSeconds = seconds;
+                _pendingPanEase = ease;
+                _pendingPanLabel = $"'{(from != null ? from.SegmentId : "?")}'→'{to.SegmentId}'";
+            }
+            // Fallback release if SlideResolved never arrives (e.g. a transition interrupts the slide).
+            _forcedUntil = Time.time + (slideMode ? _pendingPanSeconds : SegmentEaseSeconds) + catchUp + 0.5f;
+        }
+
+        void OnSlideResolved(SegmentBounds from, SegmentBounds to, SegmentEdge edge, PlayerWrapper leader)
+        {
+            if (to != null && to == _forced)
+            {
+                _forced = null;
+                Debug.Log($"[Camera] slide to '{to.SegmentId}' resolved — the group is across; the camera follows the midpoint again");
+            }
+        }
+
+        // True when the segment's mode behavior pans on a Slide crossing (asks the behavior, not the mode).
+        static bool PanOf(SegmentBounds seg, out float seconds, out PanEase ease)
+        {
+            seconds = 0f;
+            ease = PanEase.EaseInOut;
+            var cfg = seg != null ? seg.GetComponent<SegmentConfig>() : null;
+            if (cfg == null || !(CameraBehaviorRegistry.Create(cfg.CameraMode) is IPansOnSlide pans)) return false;
+            pans.GetPan(cfg.CameraSettings, out seconds, out ease);
+            return true;
+        }
+
         SegmentBounds PickSegment(Vector2 p)
         {
+            if (_forced != null)
+            {
+                if (Time.time <= _forcedUntil) return _forced;   // hold on the slide's destination
+                _forced = null;
+            }
             // Stay on the current segment while it still contains the point (stable on overlaps).
             if (_segment != null && _segment.Contains(p)) return _segment;
             var mgr = SegmentManager.TryGetInstance();
