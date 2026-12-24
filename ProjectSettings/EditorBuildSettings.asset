@@ -29,5 +29,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/SV1NoHarness.unity
     guid: 3f25dd2586fc94a3ca9e4681514019fb
+  - enabled: 1
+    path: Assets/Scenes/CAM6Test.unity
+    guid: f4d3ce87e4b38463fba1233400e99b67
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
