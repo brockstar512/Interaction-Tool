@@ -80,9 +80,10 @@ namespace IT.Player.Inventory
             ItemSwitch?.Invoke(GetCurrentSprite());
         }
    
-        public void PickUpItem(IItemHolder holder)
+        // Quality audit #46: returns false when refused, so no pickup animation plays.
+        public bool PickUpItem(IItemHolder holder)
         {
-            if (RefuseBecauseAllSlotsCarried()) return;   // SV-1 B-5: the holder stays where it is
+            if (RefuseBecauseAllSlotsCarried()) return false;   // SV-1 B-5: the holder stays where it is
             //pickable calls this when the state manager interacts with it
             //item switch updates the sprite in the HUD
             ItemSwitch?.Invoke(holder.Sprite);
@@ -96,12 +97,13 @@ namespace IT.Player.Inventory
                 inventory.RemoveAt(_currentIndex);
                 holder.Swap(displaced);
                 inventory.Insert(_currentIndex, pickup);
-                return;
+                return true;
             }
 
             inventory.Add(pickup);
             _currentIndex = inventory.IndexOf(pickup);
             holder.PickedUp();
+            return true;
         }
     
         public void SwitchItem()

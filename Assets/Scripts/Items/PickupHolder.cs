@@ -38,8 +38,9 @@ namespace IT.Items
 
         public override bool Interact(IInteractionContext context)
         {
-            context.Items.PickUpItem(this);
-            return true;
+            // Quality audit #46: false (refused) sends PlayerEquipState back to its default state
+            // without the pickup animation.
+            return context.Items.PickUpItem(this);
         }
 
         public override void Release(IInteractionContext context)
