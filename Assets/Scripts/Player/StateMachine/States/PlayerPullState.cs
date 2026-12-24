@@ -51,7 +51,11 @@ namespace IT.Player.StateMachine.States
                 return;
             }
 
-            float applied = _pullable.Pull(Speed * Time.fixedDeltaTime);
+            // Epic 6 Story 6.5 (OQ-13): ask the group check BEFORE pulling, so the pulled object and the
+            // player always move the same distance (Pull moves the object first).
+            float want = Speed * Time.fixedDeltaTime;
+            float allowed = Vector2.Dot(IT.CameraSystem.GroupRules.AdjustStep(stateManager, -LookDirection * want), -LookDirection);
+            float applied = _pullable.Pull(Mathf.Clamp(allowed, 0f, want));
             if (applied <= 0f)                       // maxed or blocked → nobody moves
             {
                 _animation.Play(stateManager);

@@ -57,7 +57,10 @@ namespace IT.Interactables.Vehicle
             // Kinematic body — drive position directly, no velocity/forces to reset.
             // Use rb.position (not transform.position) to match the rest of the codebase — see
             // the Eject() fix (75d4a6a); transform.position reintroduces an always-left bias.
-            _rb.MovePosition(_rb.position + _move * _speed * Time.fixedDeltaTime);
+            // Epic 6 Story 6.5 (OQ-13 vehicle ruling): checked with the DRIVER; distances use
+            // EffectivePosition, which is this vehicle's body while driven. No driver = unchanged.
+            Vector2 step = IT.CameraSystem.GroupRules.AdjustStep(_wrapper, _move * _speed * Time.fixedDeltaTime);
+            _rb.MovePosition(_rb.position + step);
         }
 
         // DEBUG — reads the keyboard directly (a D2 violation) purely as test scaffolding —

@@ -430,7 +430,9 @@ namespace IT.Segments
                 _anchors[w] = cur;
             }
 
-            // Separation: RECORDED only (OQ-4(c)). One log per breach start; nothing is moved.
+            // Separation: from Epic 6 Story 6.5 the walking limit is IT.CameraSystem.SeparationLimit (one
+            // shared check at the movement sites). This only notes a gap opened by a PLACEMENT (join,
+            // respawn, landing), which the step limit cannot prevent. One log per breach start; nothing moved.
             for (int i = 0; i < wrappers.Count; i++)
             for (int j = i + 1; j < wrappers.Count; j++)
             {
@@ -442,7 +444,7 @@ namespace IT.Segments
                 if (d > MaxPlayerSeparation)
                 {
                     if (_breaches.Add(key))
-                        Debug.Log($"[EdgePolicy] separation {MaxPlayerSeparation} exceeded ({a.PlayerId}–{b.PlayerId} = {d:0.0}) — recorded, not enforced (Epic 6)");
+                        Debug.Log($"[EdgePolicy] separation {MaxPlayerSeparation} exceeded ({a.PlayerId}–{b.PlayerId} = {d:0.0}) by a placement — walking further apart is held by the separation limit");
                 }
                 else _breaches.Remove(key);
             }

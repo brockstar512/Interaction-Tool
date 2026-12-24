@@ -22,7 +22,9 @@ namespace IT.Player.Movement
 
         public void Move(Vector2 movement)
         {
-            _rb.MovePosition(_rb.position + movement * GetSpeed() * Time.deltaTime);
+            // Epic 6 Story 6.5 (OQ-13): the one shared group check.
+            Vector2 step = IT.CameraSystem.GroupRules.AdjustStep(this, movement * GetSpeed() * Time.deltaTime);
+            _rb.MovePosition(_rb.position + step);
         }
 
         float GetSpeed()

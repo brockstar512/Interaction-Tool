@@ -55,6 +55,9 @@ namespace IT.Core.Config
         public const int FallbackPixelsPerUnit = 64;
         public int PixelsPerUnit { get; }
 
+        // Multiplayer rules MP-1: Shared (default) or Player1; unknown → Shared, warned.
+        public MultiplayerPriority MultiplayerPriority { get; }
+
         public GameConfig(GameSettings s)
         {
             GameType        = ParseGameType(s.gameType);
@@ -112,6 +115,16 @@ namespace IT.Core.Config
             DialogueEnabled = s.dialogueEnabled;
             KeepBodyWhenOutOfLives = s.keepBodyWhenOutOfLives;
             PixelsPerUnit = s.pixelsPerUnit >= 1 ? s.pixelsPerUnit : WarnFallback(s.pixelsPerUnit, FallbackPixelsPerUnit, "pixelsPerUnit");
+            MultiplayerPriority = ParsePriority(s.multiplayerPriority);
+        }
+
+        static MultiplayerPriority ParsePriority(string raw)
+        {
+            if (!string.IsNullOrWhiteSpace(raw) && System.Enum.TryParse(raw.Trim(), ignoreCase: true, out MultiplayerPriority p)
+                && System.Enum.IsDefined(typeof(MultiplayerPriority), p))
+                return p;
+            Debug.LogWarning($"[GameConfig] Field 'multiplayerPriority': unrecognised value '{raw}' — defaulting to Shared.");
+            return MultiplayerPriority.Shared;
         }
 
         // Story 5.5: the Story 2.3 invalid-value pattern for the edge-policy tuning keys.

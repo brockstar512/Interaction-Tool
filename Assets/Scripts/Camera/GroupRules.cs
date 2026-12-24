@@ -1,0 +1,137 @@
+using System.Collections.Generic;
+using UnityEngine;
+using IT.Boot;
+using IT.Core.Config;
+using IT.Player.Control;
+
+namespace IT.CameraSystem
+{
+    /// <summary>
+    /// Epic 6 Story 6.5 (multiplayer rules MP-1 / MP-14 ruled 2026-12-24, R0 DD-13..DD-16): plug-in point 1,
+    /// WHO THE CAMERA FOLLOWS. Shared priority ships <see cref="MidpointFraming"/>; Player 1 priority's
+    /// leader framing is Story 7.5's.
+    /// </summary>
+    public interface IFramingTarget
+    {
+        /// <summary>False when there is nobody to frame (empty roster): the camera holds.</summary>
+        bool TryGetTarget(IReadOnlyList<PlayerWrapper> players, out Vector2 point);
+    }
+
+    /// <summary>
+    /// Plug-in point 2, HOW PLAYERS ARE KEPT TOGETHER: one shared check that every movement site calls
+    /// with its intended step (OQ-13 ruled: one check, five call sites). Shared priority ships
+    /// <see cref="SeparationLimit"/>. Story 7.5 adds Player 1 priority's dragged / tailing, and the extra
+    /// per-player step for players who are not walking (they never reach a movement site); this
+    /// interface may gain a second method then.
+    /// </summary>
+    public interface IGroupConstraint
+    {
+        /// <summary>The step the mover may take this physics step. Never writes a position.</summary>
+        Vector2 AdjustStep(PlayerWrapper mover, Vector2 step);
+    }
+
+    /// <summary>Shared priority framing (DD-9): the mean position of every REGISTERED player.
+    /// Suspended players and dead players with lives left are registered, so they count; a player out of
+    /// lives is deregistered, so does not, even when its body is kept (OQ-14 ruled).</summary>
+    public sealed class MidpointFraming : IFramingTarget
+    {
+        public bool TryGetTarget(IReadOnlyList<PlayerWrapper> players, out Vector2 point)
+        {
+            point = default;
+            if (players == null) return false;
+            Vector2 sum = Vector2.zero;
+            int n = 0;
+            for (int i = 0; i < players.Count; i++)
+            {
+                var w = players[i];
+                if (w == null) continue;
+                sum += w.EffectivePosition;
+                n++;
+            }
+            if (n == 0) return false;
+            point = sum / n;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Shared priority keeping-together (DD-10, OQ-13 / OQ-14 / OQ-15 ruled): a step that would take the
+    /// mover more than <c>maxPlayerSeparation</c> from any other registered player is cut back onto that
+    /// distance, so the mover can still slide along the limit and can always step back towards the group.
+    /// Nothing is pushed or pulled: it only shortens the mover's own step (shared priority only). If a
+    /// placement (a join, a respawn, a landing) already left two players further apart, steps that do not
+    /// widen the gap are allowed. Pure math on positions: no Physics2D, no Rigidbody behaviour.
+    /// </summary>
+    public sealed class SeparationLimit : IGroupConstraint
+    {
+        readonly float _max;
+        readonly HashSet<string> _holding = new HashSet<string>();   // one log per breach
+
+        public SeparationLimit(float max) { _max = max; }
+
+        public Vector2 AdjustStep(PlayerWrapper mover, Vector2 step)
+        {
+            if (mover == null || step == Vector2.zero) return step;
+            var roster = PlayerRoster.TryGetInstance();
+            if (roster == null) return step;
+            var others = roster.Wrappers;
+            if (others.Count < 2) return step;
+
+            Vector2 pos = mover.EffectivePosition;
+            Vector2 s = step;
+            for (int pass = 0; pass < 2; pass++)            // two passes settle up to four players
+            {
+                for (int i = 0; i < others.Count; i++)
+                {
+                    var other = others[i];
+                    if (other == null || other == mover) continue;
+                    Vector2 o = other.EffectivePosition;
+                    float allowed = Mathf.Max(_max, Vector2.Distance(pos, o));
+                    Vector2 d = pos + s - o;
+                    float dist = d.magnitude;
+                    string key = mover.PlayerId + "|" + other.PlayerId;
+                    if (dist <= allowed)
+                    {
+                        if (dist < _max - 0.25f) _holding.Remove(key);
+                        continue;
+                    }
+                    s = o + d / dist * allowed - pos;       // back onto the limit
+                    if (_holding.Add(key))
+                        Debug.Log($"[Camera] separation limit holds {mover.PlayerId} ({_max:0.#} from {other.PlayerId})");
+                }
+            }
+            return s;
+        }
+    }
+
+    /// <summary>
+    /// The two plug-in points, chosen ONCE at boot from <c>game-settings.json</c> <c>multiplayerPriority</c>
+    /// (MP-1). The controller, the behaviors and the movement sites never read the setting (S-11).
+    /// </summary>
+    public static class GroupRules
+    {
+        public static IFramingTarget Framing { get; private set; } = new MidpointFraming();
+        public static IGroupConstraint Constraint { get; private set; }
+
+        /// <summary>Called by CameraController.Awake (SystemsRoot.Create, both boot paths).</summary>
+        public static void Configure(GameConfig config)
+        {
+            var priority = config != null ? config.MultiplayerPriority : MultiplayerPriority.Shared;
+            float max = config != null ? config.MaxPlayerSeparation : GameConfig.FallbackMaxPlayerSeparation;
+            if (priority == MultiplayerPriority.Player1)
+                Debug.LogWarning("[Camera] multiplayerPriority 'Player1' is not built yet (Story 7.5) — using Shared");
+            // Epic 6 ships the shared implementations only (MP-14); Story 7.5 adds Player 1's here.
+            Framing = new MidpointFraming();
+            Constraint = new SeparationLimit(max);
+            Debug.Log($"[Camera] multiplayerPriority {priority} — framing: group midpoint; keeping together: separation limit {max:0.#}");
+        }
+
+        /// <summary>The one call every movement site makes (OQ-13). No constraint configured = unchanged.</summary>
+        public static Vector2 AdjustStep(PlayerWrapper mover, Vector2 step)
+            => Constraint != null && mover != null ? Constraint.AdjustStep(mover, step) : step;
+
+        /// <summary>Convenience for sites that hold a component on the player, not the wrapper.</summary>
+        public static Vector2 AdjustStep(Component onPlayer, Vector2 step)
+            => onPlayer != null && onPlayer.TryGetComponent<PlayerWrapper>(out var w) ? AdjustStep(w, step) : step;
+    }
+}

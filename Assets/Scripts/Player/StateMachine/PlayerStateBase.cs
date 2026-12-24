@@ -29,7 +29,9 @@ namespace IT.Player.StateMachine
 
         protected virtual void Move(PlayerStateMachine stateManager)
         {
-            stateManager.rb.MovePosition(stateManager.rb.position + stateManager.movement * Speed * Time.deltaTime);
+            // Epic 6 Story 6.5 (OQ-13): the one shared group check (shared priority: the separation limit).
+            Vector2 step = IT.CameraSystem.GroupRules.AdjustStep(stateManager, stateManager.movement * Speed * Time.deltaTime);
+            stateManager.rb.MovePosition(stateManager.rb.position + step);
         }
         protected void UpdateLookDirection(Vector2 movement)
         {

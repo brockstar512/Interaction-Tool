@@ -106,7 +106,7 @@
     },
     {
       "id": "MP-R-8",
-      "text": "Walking far apart is only recorded\n1. PAD: Start (P2 joins)\n2. Walk both players into Segment A\n3. KEYBOARD: walk P1 to the far left of Segment A\n4. PAD: walk P2 to the far right of Segment A. Do not leave Segment A\n5. Check: neither player is stopped or moved\nKeep playing after marking",
+      "text": "Walking far apart is stopped at the limit (Epic 6: was 'only recorded')\n1. PAD: Start (P2 joins)\n2. Walk both players into the blue area (A)\n3. KEYBOARD: walk P1 to the far left of the blue area\n4. PAD: walk P2 to the far right of the blue area. Do not leave it\n5. Check: whoever walks away stops about 8 units from the other; nobody is pushed or moved\n6. Check (Console): '[Camera] separation limit holds …'\nKeep playing after marking",
       "expectTags": [
         "[EdgePolicy]"
       ]

@@ -45,6 +45,12 @@ namespace IT.CameraSystem
 
         LocationTransporter _transporter;
 
+        void Awake()
+        {
+            // Story 6.5 (MP-1 / MP-14): choose both plug-in points once, from the setting.
+            GroupRules.Configure(SystemsRoot.Instance != null ? SystemsRoot.Instance.Config : null);
+        }
+
         void Start()
         {
             _transporter = SystemsRoot.Instance != null ? SystemsRoot.Instance.Transporter : null;
@@ -78,6 +84,13 @@ namespace IT.CameraSystem
             var cfg = SystemsRoot.Instance != null ? SystemsRoot.Instance.Config : null;
             _ppu = cfg != null ? cfg.PixelsPerUnit : IT.Core.Config.GameConfig.FallbackPixelsPerUnit;
             Debug.Log($"[Camera] bound to '{_cam.gameObject.scene.name}' camera (size {_cam.orthographicSize:0.##}, snapping to {_ppu} px per unit)");
+
+            // Story 6.5 (OQ-15 ruled): warn when the separation limit does not fit this camera's view
+            // with a 1-unit margin (the limit is what keeps everyone in view; there is no zoom, OQ-12).
+            float sep = cfg != null ? cfg.MaxPlayerSeparation : IT.Core.Config.GameConfig.FallbackMaxPlayerSeparation;
+            float view = 2f * Mathf.Min(_cam.orthographicSize, _cam.orthographicSize * _cam.aspect);
+            if (sep + 1f > view)
+                Debug.LogWarning($"[Camera] maxPlayerSeparation {sep:0.#} does not fit '{_cam.gameObject.scene.name}' camera view ({view:0.#} units) with a 1-unit margin — players at the limit can be off-screen");
             return true;
         }
 
@@ -177,16 +190,13 @@ namespace IT.CameraSystem
 
         // ── helpers ─────────────────────────────────────────────────────────────────────────────
 
-        /// <summary>The point the camera follows. Story 6.1: the group's midpoint (shared priority).</summary>
+        /// <summary>The point the camera follows, from plug-in point 1 (Story 6.5; shared = the midpoint).</summary>
         bool TryFollowPoint(out Vector2 point)
         {
             point = default;
             var roster = PlayerRoster.TryGetInstance();
             if (roster == null || roster.Wrappers.Count == 0) return false;
-            var policy = SystemsRoot.Instance != null ? SystemsRoot.Instance.EdgePolicy : null;
-            if (policy == null) return false;
-            point = policy.GroupMidpoint;
-            return true;
+            return GroupRules.Framing != null && GroupRules.Framing.TryGetTarget(roster.Wrappers, out point);
         }
 
         SegmentBounds PickSegment(Vector2 p)

@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "id": "cam6-d-priority",
+    "intent": "Epic 6 CAM-31/32: multiplayerPriority Player1 before Story 7.5, and an unknown value, both run as Shared with a warning; then the setting goes back. CAM6Test, P1 on the KEYBOARD, P2 on the pad.",
+    "bootPath": "direct",
+    "startScene": "CAM6Test",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "d-arrive"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "CAM-31",
+      "text": "Player 1 priority set early falls back to shared\nBefore Play: set \"multiplayerPriority\": \"Player1\" in StreamingAssets/Config/game-settings.json\n1. Check (Console): '[Camera] multiplayerPriority 'Player1' is not built yet (Story 7.5) — using Shared'\n2. PAD: Start (P2 joins). KEYBOARD and PAD: walk both into the blue area\n3. KEYBOARD: walk P1 away from P2\n4. Check: the view frames both, and P1 stops about 8 units from P2 (as in CAM-20 and CAM-22)\nAfter marking: Stop. Set it to \"Nonsense\", then Play this file again from row CAM-32",
+      "expectTags": [
+        "[Camera]",
+        "[Config]"
+      ]
+    },
+    {
+      "id": "CAM-32",
+      "text": "A wrong value falls back to shared\nBefore Play: \"multiplayerPriority\": \"Nonsense\"\n1. Check (Console): '[GameConfig] Field 'multiplayerPriority': unrecognised value 'Nonsense' — defaulting to Shared'\n2. Check (Console): '[Camera] multiplayerPriority Shared — …'\nAfter marking: Stop",
+      "expectTags": [
+        "[GameConfig]",
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-BACK",
+      "text": "Put the setting back\n1. Stop\n2. Set \"multiplayerPriority\" back to \"Shared\" in game-settings.json\n3. Check: git shows no change to game-settings.json\nMark pass once it does",
+      "expectTags": []
+    }
+  ]
+}

@@ -42,5 +42,8 @@ namespace IT.Core.Config
         // Epic 6 Story 6.4 (PRD OQ-3, owner-ruled OQ-16 2026-12-24): the pixel grid the camera snaps to.
         // 64 = the player art. Art at other PPUs does not sit on this grid (content debt, not Epic 6).
         public int pixelsPerUnit = GameConfig.FallbackPixelsPerUnit;
+
+        // Multiplayer rules MP-1 (owner-ruled 2026-12-24): "Shared" (default) or "Player1".
+        public string multiplayerPriority = "Shared";
     }
 }

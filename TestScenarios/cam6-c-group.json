@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "id": "cam6-c-group",
+    "intent": "Epic 6 sitting 2 (P1 on the KEYBOARD, P2 on the one cabled pad), shared priority: the setting is read, the camera frames both players, Fixed ignores them, the separation limit stops a step and never pushes, a dead player still counts. CAM6Test.",
+    "bootPath": "direct",
+    "startScene": "CAM6Test",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "d-arrive"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "CAM-30",
+      "text": "The mode setting is read at boot\n1. Check (Console): the '[Config]' line ends with 'multiplayerPriority=Shared'\n2. Check (Console): '[Camera] multiplayerPriority Shared — framing: group midpoint; keeping together: separation limit 8'\nKeep playing after marking",
+      "expectTags": [
+        "[Config]",
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-20",
+      "text": "The camera frames both players\n1. PAD: Start (P2 joins)\n2. KEYBOARD and PAD: walk both players right out of the grey area into the blue area (D)\n3. KEYBOARD: walk P1 a few steps left. PAD: walk P2 a few steps right\n4. Check: the view sits between the two players and both stay on screen\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]",
+        "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "CAM-21",
+      "text": "Fixed ignores the players\n1. KEYBOARD and PAD: walk both players left into the grey area (F)\n2. KEYBOARD and PAD: walk the two players apart inside grey\n3. Check: the view does not move\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-22",
+      "text": "The limit stops a step, it never pushes\n1. KEYBOARD and PAD: walk both players right into the blue area. Leave P2 standing still\n2. KEYBOARD: walk P1 away from P2 (left or down)\n3. Check: P1 stops about 8 units from P2 (most of the screen's height) and P2 is not moved\n4. KEYBOARD: walk P1 back towards P2\n5. Check: P1 moves at once\n6. Check (Console): '[Camera] separation limit holds P1 (8 from P2)' once\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-23",
+      "text": "The limit works both ways\n1. KEYBOARD: leave P1 standing still\n2. PAD: walk P2 away from P1\n3. Check: P2 stops about 8 units from P1 and P1 is not moved\n4. Check (Console): '[Camera] separation limit holds P2 (8 from P1)'\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-29",
+      "text": "A dead player still counts until the respawn\n1. KEYBOARD and PAD: bring both players close together in blue\n2. KEYBOARD: T until the box at the top centre says P2, then K (P2 dies)\n3. Check: until P2 comes back, the view still frames P2's body, and P1 can walk only about 8 units from it\n4. KEYBOARD: T until the box says All\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]",
+        "[DebugKeys]",
+        "[SpawnManager]"
+      ]
+    },
+    {
+      "id": "CAM-25",
+      "text": "An unplugged player still counts\n1. KEYBOARD and PAD: bring both players close together in blue\n2. Unplug the pad\n3. KEYBOARD: walk P1 away from P2\n4. Check: P1 stops about 8 units from P2's body\n5. Replug the pad. Check: P2 moves\nAfter marking: Stop, restart the editor",
+      "expectTags": [
+        "[Camera]",
+        "[PlayerRoster]"
+      ]
+    }
+  ]
+}

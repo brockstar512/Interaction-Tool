@@ -25,7 +25,7 @@ namespace IT.Boot
                       $"backpack={config.BackpackEnabled} itemsUpgradable={config.ItemsUpgradable} " +
                       $"save={config.SaveEnabled} crafting={config.CraftingEnabled} " +
                       $"dialogue={config.DialogueEnabled} keepBodyWhenOutOfLives={config.KeepBodyWhenOutOfLives} " +
-                      $"pixelsPerUnit={config.PixelsPerUnit}");
+                      $"pixelsPerUnit={config.PixelsPerUnit} multiplayerPriority={config.MultiplayerPriority}");
         }
     }
 }

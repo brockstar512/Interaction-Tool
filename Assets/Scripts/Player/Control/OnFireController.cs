@@ -55,8 +55,11 @@ namespace IT.Player.Control
             _lookDirection = _lastNonZeroMove;
         }
 
+        PlayerWrapper _wrapper;   // Epic 6 Story 6.5: the mover for the group check
+
         public void OnPossess(PlayerWrapper wrapper)
         {
+            _wrapper  = wrapper;
             _rb       = wrapper.GetComponent<Rigidbody2D>();
             _animator = wrapper.GetComponentInChildren<Animator>();
             _health   = wrapper.GetComponent<Health>();
@@ -66,6 +69,7 @@ namespace IT.Player.Control
         {
             // No PlayerStateMachine driven here, so there is no stale-continuation token to trip
             // (unlike OnFootController.OnRelease) — just drop the references.
+            _wrapper  = null;
             _rb       = null;
             _animator = null;
             _health   = null;
@@ -96,7 +100,9 @@ namespace IT.Player.Control
 
         public void FixedTick()
         {
-            _rb.MovePosition(_rb.position + _lastNonZeroMove * (BASE_SPEED * _speedMultiplier) * Time.deltaTime);
+            // Epic 6 Story 6.5 (OQ-13): the panic-run obeys the same shared group check.
+            Vector2 step = IT.CameraSystem.GroupRules.AdjustStep(_wrapper, _lastNonZeroMove * (BASE_SPEED * _speedMultiplier) * Time.deltaTime);
+            _rb.MovePosition(_rb.position + step);
         }
 
         // Always the Walk clip (never Stand) — the panic-runner never stops. Keyed off
