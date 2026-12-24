@@ -38,5 +38,9 @@ namespace IT.Core.Config
         // LIVES, true leaves the body in the scene (faded to 40%), false removes it. A death with lives
         // left ignores this: the respawn always replaces the body (OQ-2).
         public bool keepBodyWhenOutOfLives = false;
+
+        // Epic 6 Story 6.4 (PRD OQ-3, owner-ruled OQ-16 2026-12-24): the pixel grid the camera snaps to.
+        // 64 = the player art. Art at other PPUs does not sit on this grid (content debt, not Epic 6).
+        public int pixelsPerUnit = GameConfig.FallbackPixelsPerUnit;
     }
 }

@@ -24,7 +24,8 @@ namespace IT.Boot
             Debug.Log($"[Config] gameType={config.GameType} maxPlayers={config.MaxPlayers} " +
                       $"backpack={config.BackpackEnabled} itemsUpgradable={config.ItemsUpgradable} " +
                       $"save={config.SaveEnabled} crafting={config.CraftingEnabled} " +
-                      $"dialogue={config.DialogueEnabled} keepBodyWhenOutOfLives={config.KeepBodyWhenOutOfLives}");
+                      $"dialogue={config.DialogueEnabled} keepBodyWhenOutOfLives={config.KeepBodyWhenOutOfLives} " +
+                      $"pixelsPerUnit={config.PixelsPerUnit}");
         }
     }
 }

@@ -14,5 +14,6 @@
   "slideCatchUpTimeoutSeconds": 0.5,
   "maxPlayerSeparation": 8,
   "contentPrefab": "GameContent",
-  "keepBodyWhenOutOfLives": false
+  "keepBodyWhenOutOfLives": false,
+  "pixelsPerUnit": 64
 }

@@ -41,6 +41,8 @@ namespace IT.CameraSystem
 
         string _lastNote;                // de-duplicates the "camera as authored" log lines
 
+        int _ppu;                        // Story 6.4: pixels per unit for the snap (GameConfig)
+
         LocationTransporter _transporter;
 
         void Start()
@@ -73,7 +75,9 @@ namespace IT.CameraSystem
             _hasLogical = false;
             _easeT = -1f;
             _lastNote = null;
-            Debug.Log($"[Camera] bound to '{_cam.gameObject.scene.name}' camera (size {_cam.orthographicSize:0.##})");
+            var cfg = SystemsRoot.Instance != null ? SystemsRoot.Instance.Config : null;
+            _ppu = cfg != null ? cfg.PixelsPerUnit : IT.Core.Config.GameConfig.FallbackPixelsPerUnit;
+            Debug.Log($"[Camera] bound to '{_cam.gameObject.scene.name}' camera (size {_cam.orthographicSize:0.##}, snapping to {_ppu} px per unit)");
             return true;
         }
 
@@ -205,13 +209,19 @@ namespace IT.CameraSystem
             return new Vector2(h * _cam.aspect, h);
         }
 
-        /// <summary>Set the camera position. Story 6.4 snaps here, and only here.</summary>
+        /// <summary>
+        /// Set the camera position. Story 6.4 (FR-25): the ONE place the camera is snapped to the pixel
+        /// grid, after the behavior and any ease (behaviors never snap, S-6). The unsnapped value is kept
+        /// (<c>_shown</c>, <c>_logical</c>) so snapping never feeds back into the motion.
+        /// </summary>
         void Apply(Vector2 pos)
         {
             _shown = pos;
             var t = _cam.transform;
-            t.position = new Vector3(pos.x, pos.y, t.position.z);
+            t.position = new Vector3(Snap(pos.x), Snap(pos.y), t.position.z);
         }
+
+        float Snap(float v) => _ppu > 0 ? Mathf.Round(v * _ppu) / _ppu : v;
 
         void Note(string line)
         {

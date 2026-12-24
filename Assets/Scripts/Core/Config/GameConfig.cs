@@ -51,6 +51,10 @@ namespace IT.Core.Config
         // QA #41 (OQ-1): keep an out-of-lives player's body after its death animation.
         public bool KeepBodyWhenOutOfLives { get; }
 
+        // Epic 6 Story 6.4 (OQ-16): pixels per world unit for camera snapping. Invalid → this fallback.
+        public const int FallbackPixelsPerUnit = 64;
+        public int PixelsPerUnit { get; }
+
         public GameConfig(GameSettings s)
         {
             GameType        = ParseGameType(s.gameType);
@@ -107,6 +111,7 @@ namespace IT.Core.Config
             CraftingEnabled = s.craftingEnabled;
             DialogueEnabled = s.dialogueEnabled;
             KeepBodyWhenOutOfLives = s.keepBodyWhenOutOfLives;
+            PixelsPerUnit = s.pixelsPerUnit >= 1 ? s.pixelsPerUnit : WarnFallback(s.pixelsPerUnit, FallbackPixelsPerUnit, "pixelsPerUnit");
         }
 
         // Story 5.5: the Story 2.3 invalid-value pattern for the edge-policy tuning keys.
