@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "id": "cam6-e-scene-edge",
+    "intent": "Epic 6 CAM-11: a Scene edge binds the new scene's camera and relocates it. MP55EdgeA, P1 on the KEYBOARD.",
+    "bootPath": "direct",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "c-arrive",
+      "a-single"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": true,
+    "p1": {
+      "playerId": "P1",
+      "deviceId": "",
+      "wrapperState": 0,
+      "currentHealth": 3,
+      "lives": 3,
+      "items": [],
+      "currentItemIndex": 0,
+      "activeStatuses": []
+    }
+  },
+  "rows": [
+    {
+      "id": "CAM-11",
+      "text": "A Scene edge: the new scene opens framed on P1\n1. KEYBOARD: walk P1 right out of the blue area (A) into the green area (B), then right again into the brown area (C). The B to C crossing fades briefly\n2. KEYBOARD: walk P1 down out of the bottom of the brown area\n3. Check: MP55EdgeB opens with P1 in view\n4. Check (Console): '[Camera] bound to 'MP55EdgeB' camera', then '[Camera] relocated → …'\nAfter marking: Stop",
+      "expectTags": [
+        "[Camera]",
+        "[Transition]"
+      ]
+    }
+  ]
+}

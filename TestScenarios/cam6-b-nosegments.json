@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "id": "cam6-b-nosegments",
+    "intent": "Epic 6 CAM-10: a scene with no segments keeps its camera as authored. PB1Test, P1 on the KEYBOARD.",
+    "bootPath": "direct",
+    "startScene": "PB1Test",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": true,
+    "markers": [],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "CAM-10",
+      "text": "No segments: the camera stays as the scene set it\n1. Check (Console): '[Camera] bound to 'PB1Test' camera' and '[Camera] no segment — camera as authored'\n2. KEYBOARD: walk P1 around\n3. Check: the view does not move\nAfter marking: Stop",
+      "expectTags": [
+        "[Camera]"
+      ]
+    }
+  ]
+}
