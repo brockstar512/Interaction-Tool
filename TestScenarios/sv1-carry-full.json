@@ -1,7 +1,7 @@
 {
   "meta": {
     "id": "sv1-carry-full",
-    "intent": "SV-1 SV1-5 (OQ-R1-4 + owner condition): both slots hold kept items, so a pickup is refused, the player is told why (deduped toast) and it is logged loudly.",
+    "intent": "SV-1 SV1-5 (OQ-R1-4 + owner condition): both slots hold kept items, so a pickup is refused, the player is told why (deduped toast) and it is logged loudly. Quality audit #46 (Unity e4e6e30): the refused pickup plays no pickup animation.",
     "bootPath": "bootstrap",
     "startScene": "SV1NoHarness",
     "allowSameModelPads": false,
@@ -59,7 +59,7 @@
     },
     {
       "id": "SV1-5",
-      "text": "Both slots hold kept items: a pickup is refused, and says why\n1. Check: P1 holds nothing, and a message says some items are kept\n2. Pick up the candle\n3. Check: a message says your hands are full because items are being kept for you\n4. Check: the candle stays on the ground\n5. Check (Console): '[PlayerInventory] pickup refused — all 2 slots hold items that could not be loaded (sword, whip)'\n6. Try to pick up the candle three times, quickly\n7. Check: only one hands-full message shows at a time\nAfter marking: Stop. Set \"contentPrefab\" back to \"GameContent\", then run sv1-carry-b",
+      "text": "Both slots hold kept items: a pickup is refused, says why, and does not animate\n1. Check: P1 holds nothing, and a message says some items are kept\n2. KEYBOARD: walk P1 right to the candle (the upper of the two items on the right) and face it\n3. KEYBOARD: Space (pick up)\n4. Check: P1 does NOT play the pickup animation and can walk again at once\n5. Check: a message says your hands are full because items are being kept for you, and the candle stays on the ground\n6. Check (Console): '[PlayerInventory] pickup refused — all 2 slots hold items that could not be loaded (sword, whip)'\n7. KEYBOARD: Space three times, quickly\n8. Check (Console): one more 'pickup refused' line for each press. Check: only one hands-full message shows at a time\nAfter marking: Stop. Set \"contentPrefab\" back to \"GameContent\"",
       "expectTags": [
         "[PlayerInventory]",
         "[ScreenPrompt]",

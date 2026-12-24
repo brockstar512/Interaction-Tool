@@ -33,14 +33,14 @@
   "rows": [
     {
       "id": "MP-RR-13",
-      "text": "A normal respawn lands on the default marker\n1. KEYBOARD: walk P1 into Segment C\n2. KEYBOARD: K\n3. Check: P1 comes back on the default marker in Segment A (its centre point, not a child point)\nKeep playing after marking",
+      "text": "A normal respawn lands on the default marker\n1. KEYBOARD: walk right out of the blue area (A) into the green area (B), then right again into the brown area (C). The B to C crossing fades briefly\n2. KEYBOARD: K\n3. Check: P1 comes back on the default marker in the blue area (A): its centre point, not a child point\nKeep playing after marking",
       "expectTags": [
         "[SpawnManager]"
       ]
     },
     {
       "id": "MP-RR-L1",
-      "text": "Deaths until game over\n1. Check: the HUD shows 2 lives (MP-RR-13's K used one)\n2. KEYBOARD: K. Check: P1 comes back, HUD shows 1 life\n3. KEYBOARD: K. Check: P1 comes back, HUD shows 0 lives\n4. KEYBOARD: K. Check: game over shows and P1 does not come back\nAfter marking: Stop",
+      "text": "Deaths until game over (also PB.4 L1)\n1. Check: the HUD shows 2 lives (MP-RR-13's K used one)\n2. KEYBOARD: K. Check: P1 comes back, HUD shows 1 life\n3. KEYBOARD: K. Check: P1 comes back, HUD shows 0 lives\n4. KEYBOARD: K. Check: game over shows and P1 does not come back\nAfter marking: Stop",
       "expectTags": [
         "[SpawnManager]"
       ]

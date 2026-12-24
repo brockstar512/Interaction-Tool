@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "id": "sv1-pickup-live",
+    "intent": "Quality audit #46 companion (a live pickup still animates) and the PB.3 inventory-full swap with live items only (SV-1 re-run set). SV1NoHarness, production content (\"contentPrefab\": \"GameContent\"). P1 starts with the key.",
+    "bootPath": "bootstrap",
+    "startScene": "SV1NoHarness",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      ""
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "SV1NoHarness",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 10,
+            "lives": 3,
+            "items": [
+              {
+                "itemType": "key",
+                "instanceState": ""
+              }
+            ],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "PU-PRE",
+      "text": "Setup check (done once, before Play)\nStreamingAssets/Config/game-settings.json has\n  \"contentPrefab\": \"GameContent\"\nMark pass if it does. If not: Stop, set it, Play again",
+      "expectTags": [
+        "[GameContent]"
+      ]
+    },
+    {
+      "id": "PU-1",
+      "text": "A pickup with a free slot plays the pickup animation\n1. KEYBOARD: walk P1 right to the candle (the upper of the two items on the right) and face it\n2. KEYBOARD: Space (pick up)\n3. Check: P1 plays the pickup animation, the candle shows above P1, and the candle leaves the ground\n4. KEYBOARD: Enter (switch item) a few times\n5. Check: P1 has the key and the candle\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerInventory]"
+      ]
+    },
+    {
+      "id": "PU-2",
+      "text": "Both slots hold live items: a pickup swaps the held item\n1. KEYBOARD: Enter until the HUD shows the candle as the held item\n2. KEYBOARD: walk P1 down to the bell (the lower item on the right) and face it\n3. KEYBOARD: Space (pick up)\n4. Check: P1 plays the pickup animation. P1 now holds the bell, and the candle lies where the bell was\n5. KEYBOARD: Enter a few times. Check: P1 has the key and the bell\n6. Check (Console): no 'pickup refused' line\n7. KEYBOARD: S\n8. Check (Console): '[SaveLoad] saved (debug-key: …)'\nAfter marking: Stop",
+      "expectTags": [
+        "[PlayerInventory]",
+        "[SaveLoad]"
+      ]
+    }
+  ]
+}

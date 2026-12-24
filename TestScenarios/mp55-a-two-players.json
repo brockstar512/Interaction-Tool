@@ -35,14 +35,14 @@
   "rows": [
     {
       "id": "MP-R-0",
-      "text": "Setup check (done once, before Play)\nMP55EdgeA has: Segments A, B, C and D, the default marker with 2 child points, marker c-arrive with 3 child points, marker a-single with no children, the two doors, and the Player State Debug Harness with its Player Prefab set\nMark pass if all are there",
+      "text": "Setup check (done once, before Play)\nMP55EdgeA has: Segments A, B, C and D, the default marker with 2 child points, marker c-arrive with 3 child points, marker a-single with no children, the two doors, and the Player State Debug Harness (the player prefab now comes from GameContent: Console '[GameContent] check passed — 8 of 8 item keys')\nMark pass if all are there",
       "expectTags": [
         "[Scenario]"
       ]
     },
     {
       "id": "MP-R-1",
-      "text": "A Slide brings the other player along\n1. PAD: Start (P2 joins). Leave P2 in Segment A\n2. KEYBOARD: walk P1 right into Segment B and keep going a few steps\n3. Check: P2 appears in Segment B, a short way behind P1, not on top of P1\n4. PAD: walk P2 one step right\n5. Check: nothing else happens\nKeep playing after marking",
+      "text": "A Slide brings the other player along\n1. PAD: Start (P2 joins). Leave P2 in the blue area (A)\n2. KEYBOARD: walk P1 right out of the blue area into the green area (B), and keep going a few steps\n3. Check: P2 appears in the green area, a short way behind P1, not on top of P1\n4. PAD: walk P2 one step right\n5. Check: nothing else happens\nKeep playing after marking (in the re-run sitting: Stop after marking)",
       "expectTags": [
         "[EdgePolicy]",
         "[Segment]"
@@ -99,7 +99,7 @@
     },
     {
       "id": "MP-R-DK",
-      "text": "Debug keys still hit every player by default\n1. Walk both players back to Segment A\n2. Check: the top-right box says Debug keys (T): All\n3. KEYBOARD: H\n4. Check: BOTH players lose one health\n5. KEYBOARD: T (box says P1), then T again (box says P2)\n6. KEYBOARD: H\n7. Check: only P2 loses health\n8. KEYBOARD: T until the box says All again\nKeep playing after marking",
+      "text": "Debug keys still hit every player by default\n1. Walk both players back to Segment A\n2. Check: the box at the top centre says Debug keys (T): All\n3. KEYBOARD: H\n4. Check: BOTH players lose one health\n5. KEYBOARD: T (box says P1), then T again (box says P2)\n6. KEYBOARD: H\n7. Check: only P2 loses health\n8. KEYBOARD: T until the box says All again\nKeep playing after marking",
       "expectTags": [
         "[DebugKeys]"
       ]

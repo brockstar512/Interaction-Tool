@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "id": "sv1-rejoin-held",
+    "intent": "PB.4.5 V3.3a re-run (SV-1 re-run set): a P2 who leaves and rejoins on the same pad gets its slot and its held session state back, items rebuilt from the one GameContent table. SV1NoHarness, production content. P1 on the KEYBOARD, P2 on the one cabled pad.",
+    "bootPath": "bootstrap",
+    "startScene": "SV1NoHarness",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      ""
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [
+      {
+        "slot": 1,
+        "save": {
+          "dtoVersion": 1,
+          "currentSceneId": "SV1NoHarness",
+          "worldFlags": [],
+          "primaryPlayer": {
+            "playerId": "P1",
+            "deviceId": "",
+            "wrapperState": 0,
+            "currentHealth": 10,
+            "lives": 3,
+            "items": [
+              {
+                "itemType": "key",
+                "instanceState": ""
+              }
+            ],
+            "currentItemIndex": 0,
+            "activeStatuses": []
+          }
+        }
+      }
+    ],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "RJ-1",
+      "text": "A player who leaves and comes back gets their things back\n1. PAD: Start (P2 joins)\n2. PAD: walk P2 right to the candle (the upper of the two items on the right), face it, and press Cross (pick up)\n3. Check: P2 holds the candle\n4. KEYBOARD: T until the box at the top centre says P2, then H once (P2 loses one health)\n5. PAD: Start (pause). With the d-pad and Cross, choose 'Leave Game (P2)'\n6. Check: P2 disappears. Check (Console): '[PlayerRoster] P2 left voluntarily'\n7. PAD: Start (P2 comes back)\n8. Check (Console): '[PlayerRoster] slot P2 reclaimed for device … + held session state', and no 'not restored' line\n9. Check: P2 holds the candle, and P2's HUD (top right) shows one health less than full\nAfter marking: KEYBOARD: T until the box says All, then Stop",
+      "expectTags": [
+        "[PlayerRoster]",
+        "[ItemStateRegistry]",
+        "[DebugKeys]"
+      ]
+    }
+  ]
+}

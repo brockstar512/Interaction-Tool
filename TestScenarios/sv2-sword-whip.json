@@ -49,14 +49,14 @@
   "rows": [
     {
       "id": "SV2-PRE",
-      "text": "Setup check (done once, before Play)\nPB1Test > Player State Debug Harness > Item Prefabs needs two rows:\n  sword -> SwordItem.prefab\n  whip -> WhipItem.prefab\nMark pass if both rows are there",
+      "text": "Setup check (done once, before Play)\nStreamingAssets/Config/game-settings.json has\n  \"contentPrefab\": \"GameContent\"\nCheck (Console): '[GameContent] check passed — 8 of 8 item keys'\nMark pass if both hold. If not: Stop, set it, Play again",
       "expectTags": [
-        "[ItemStateRegistry]"
+        "[GameContent]"
       ]
     },
     {
       "id": "SV2-1 load",
-      "text": "Items load\n1. Cycle through P1's items\n2. Check: P1 has the sword and the whip",
+      "text": "Items load\n1. KEYBOARD: Enter (switch item) a few times\n2. Check: P1 has the sword and the whip\n3. Check (Console): no 'not restored' line\nKeep playing after marking",
       "expectTags": [
         "[SpawnState]",
         "[ItemStateRegistry]"
@@ -64,7 +64,7 @@
     },
     {
       "id": "SV2-2 save",
-      "text": "Items save\n1. KEYBOARD: S\n2. Check: no warning in the Console",
+      "text": "Items save\n1. KEYBOARD: S\n2. Check (Console): '[SaveLoad] saved (debug-key: …)' and no 'has no registration' warning\nKeep playing after marking",
       "expectTags": [
         "[SaveLoad]",
         "[ItemStateRegistry]"

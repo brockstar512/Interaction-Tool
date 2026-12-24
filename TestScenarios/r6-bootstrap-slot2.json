@@ -7,5 +7,5 @@
       "primaryPlayer": { "playerId": "P1", "deviceId": "", "wrapperState": 0, "currentHealth": 3, "lives": 2, "items": [], "currentItemIndex": 0, "activeStatuses": [] } } } ],
     "hasP1": false
   },
-  "rows": [ { "id": "R-6", "text": "Expect [SaveLoad] loading slot 2 with the SANDBOX path, [SpawnState] P1 lives:2(DTO) subject to LevelConfig; then press S and check the save lands in TestScenarios/Sandbox/.", "expectTags": ["[SaveLoad]", "[SpawnState]"] } ]
+  "rows": [ { "id": "R-6", "text": "Slot 2 loads and saves inside the sandbox\n1. Check (Console): '[SaveLoad] loading slot 2' and a '[SpawnState] P1 ←' line\n2. KEYBOARD: walk P1 a step (P1 takes the keyboard)\n3. KEYBOARD: S\n4. Check (Console): '[SaveLoad] saved (debug-key: … slot 2)' with a path under TestScenarios/Sandbox/r6-bootstrap-slot2/, not the real save folder\nAfter marking: Stop", "expectTags": ["[SaveLoad]", "[SpawnState]"] } ]
 }

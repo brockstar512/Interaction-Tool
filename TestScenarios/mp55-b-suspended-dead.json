@@ -53,7 +53,7 @@
     },
     {
       "id": "MP-R-12",
-      "text": "A dead player is carried by a Transport edge\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the top-right box says P2\n3. KEYBOARD: walk P1 into Segment B, right against its right edge\n4. KEYBOARD: K (P2 dies), then at once walk P1 right\n5. Check: the screen fades. P2 comes back on a group point in Segment C, not in Segment A\n6. Check: P2's HUD shows one life fewer than before the K (the death still costs a life)\nAfter marking: T until the box says All, then Stop",
+      "text": "A dead player is carried by a Transport edge\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the box at the top centre says P2\n3. KEYBOARD: walk P1 into Segment B, right against its right edge\n4. KEYBOARD: K (P2 dies), then at once walk P1 right\n5. Check: the screen fades. P2 comes back on a group point in Segment C, not in Segment A\n6. Check: P2's HUD shows one life fewer than before the K (the death still costs a life)\nAfter marking: T until the box says All, then Stop",
       "expectTags": [
         "[Transition]",
         "[EdgePolicy]",
@@ -63,7 +63,7 @@
     },
     {
       "id": "MP-R-13",
-      "text": "A dead player is carried by a Scene edge\nStart from a fresh Play. K costs a life each time: if the timing misses, Stop and start this row again\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the top-right box says P2\n3. KEYBOARD: walk P1 into Segment C, right against its bottom edge\n4. KEYBOARD: walk P1 down. The moment the screen starts to fade, press K once (P2 dies)\n5. Check: scene MP55EdgeB loads. P2 comes back on a group point beside P1\n6. Check: P2 moves on the pad. P2's HUD shows one life fewer than before the K (the death still costs a life)\nAfter marking: T until the box says All, then Stop",
+      "text": "A dead player is carried by a Scene edge\nStart from a fresh Play. K costs a life each time: if the timing misses, Stop and start this row again\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the box at the top centre says P2\n3. Both players: walk right out of the blue area (A) into the green area (B), then right again into the brown area (C). The B to C crossing fades briefly. KEYBOARD: walk P1 to the bottom edge of the brown area\n4. KEYBOARD: walk P1 down. The moment the screen starts to fade, press K once (P2 dies)\n5. Check: scene MP55EdgeB loads. P2 comes back on a group point beside P1\n6. Check: P2 moves on the pad. P2's HUD shows one life fewer than before the K (the death still costs a life)\nAfter marking: T until the box says All, then Stop",
       "expectTags": [
         "[Transition]",
         "[EdgePolicy]",
@@ -73,7 +73,7 @@
     },
     {
       "id": "MP-R-14",
-      "text": "A dead P1 is carried when P2 triggers\nStart from a fresh Play. K costs a life each time: if the timing misses, Stop and start this row again\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the top-right box says P1\n3. PAD: walk P2 into Segment C, right against its bottom edge\n4. PAD: walk P2 down. The moment the screen starts to fade, press K once (P1 dies)\n5. Check: scene MP55EdgeB loads. P1 comes back on the first group point\n6. Check: P1 moves on the keyboard. P1's HUD shows one life fewer than before the K (the death still costs a life)\nAfter marking: T until the box says All, then Stop",
+      "text": "A dead P1 is carried when P2 triggers\nStart from a fresh Play. K costs a life each time: if the timing misses, Stop and start this row again\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the box at the top centre says P1\n3. Both players: walk right out of the blue area (A) into the green area (B), then right again into the brown area (C). The B to C crossing fades briefly. PAD: walk P2 to the bottom edge of the brown area\n4. PAD: walk P2 down. The moment the screen starts to fade, press K once (P1 dies)\n5. Check: scene MP55EdgeB loads. P1 comes back on the first group point\n6. Check: P1 moves on the keyboard. P1's HUD shows one life fewer than before the K (the death still costs a life)\nAfter marking: T until the box says All, then Stop",
       "expectTags": [
         "[Transition]",
         "[EdgePolicy]",
@@ -83,7 +83,7 @@
     },
     {
       "id": "MP-R-15",
-      "text": "A dead player alone triggers nothing (skip it with \\ or F12 if you cannot push the body across within a second)\nStart from a fresh Play. K costs a life each time: if the timing misses, Stop and start this row again\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the top-right box says P2\n3. PAD: walk P2 into Segment B, right against its right edge\n4. KEYBOARD: press K once (P2 dies), then at once push P2's body past the edge with P1. There is no fade in this row\n5. Check: no fade. P2 comes back a short way behind P1\nAfter marking: T until the box says All, then Stop",
+      "text": "A dead player alone triggers nothing (skip it with \\ or F12 if you cannot push the body across within a second)\nStart from a fresh Play. K costs a life each time: if the timing misses, Stop and start this row again\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the box at the top centre says P2\n3. PAD: walk P2 into Segment B, right against its right edge\n4. KEYBOARD: press K once (P2 dies), then at once push P2's body past the edge with P1. There is no fade in this row\n5. Check: no fade. P2 comes back a short way behind P1\nAfter marking: T until the box says All, then Stop",
       "expectTags": [
         "[EdgePolicy]",
         "[SpawnManager]",
