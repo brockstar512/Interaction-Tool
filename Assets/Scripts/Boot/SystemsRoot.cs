@@ -34,6 +34,10 @@ namespace IT.Boot
         // Story 5.5 (DD-1): the multi-player edge policy seam — same hosting shape as Spawn.
         public MultiplayerEdgePolicy EdgePolicy { get; private set; }
 
+        // Epic 6 Story 6.1 (DD-1, OQ-1 ruled): the camera driver — same hosting shape as Spawn. It owns
+        // no camera; it moves each scene's own main camera.
+        public IT.CameraSystem.CameraController CameraController { get; private set; }
+
         // Created only by BootInit.EnsureSystems() — not placed in a scene by hand.
         public static SystemsRoot Create(GameConfig config)
         {
@@ -69,6 +73,9 @@ namespace IT.Boot
             // Story 5.4 R3: executes Scene transitions (DD1). AFTER SegmentRouter so its Start
             // finds a live router to subscribe OnSceneRequested on.
             root.Transporter = go.AddComponent<LocationTransporter>();
+            // Epic 6 Story 6.1: AFTER LocationTransporter so its Start finds the transporter to subscribe
+            // CameraRelocateRequested on; runs in LateUpdate after SegmentManager and the edge policy.
+            root.CameraController = go.AddComponent<IT.CameraSystem.CameraController>();
             // DEBUG (owner 2026-12-14, built at 5.5): the debug-key target selector (T). DDOL here so
             // the chosen target survives scene loads; default All. Removed pre-ship with the keys.
             go.AddComponent<IT.Player.Status.DebugKeyTarget>();

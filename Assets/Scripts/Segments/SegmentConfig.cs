@@ -23,6 +23,12 @@ namespace IT.Segments
     {
         [SerializeField] CameraMode _cameraMode = CameraMode.Follow;
 
+        // Epic 6 (OQ-5 ruled 2026-12-24): the settings for the chosen camera mode, one slot that holds
+        // the mode's settings class (the SegmentBounds shape precedent). Empty = the mode's defaults.
+        // OnValidate (editor) swaps in the right class when the mode changes. Not a ScriptableObject (C-B).
+        [Tooltip("Settings for the chosen camera mode. Filled automatically when the mode has settings.")]
+        [SerializeReference] IT.CameraSystem.CameraModeSettings _cameraSettings;
+
         // Four NAMED edge configs — one per cardinal SegmentEdge. Named fields (not an array/dict) are
         // the serialized source of truth: each renders as a labelled foldout in the Inspector, always
         // present, never missing or duplicated, and safely mutable by OnValidate (a List<struct> would
@@ -38,6 +44,9 @@ namespace IT.Segments
 
         /// <summary>The camera mode this segment requests on entry (Q5). 5.2 requests; Epic 6 executes.</summary>
         public CameraMode CameraMode => _cameraMode;
+
+        /// <summary>Epic 6: this segment's settings for its camera mode; null = the mode's defaults.</summary>
+        public IT.CameraSystem.CameraModeSettings CameraSettings => _cameraSettings;
 
         void Awake() => BuildLookup();
 
@@ -76,6 +85,20 @@ namespace IT.Segments
             SyncAndWarn(ref _rightEdge,  SegmentEdge.Right);
             SyncAndWarn(ref _topEdge,    SegmentEdge.Top);
             SyncAndWarn(ref _bottomEdge, SegmentEdge.Bottom);
+            SyncCameraSettings();
+        }
+
+        // Epic 6 (OQ-5): keep the settings slot's class in step with the camera mode.
+        void SyncCameraSettings()
+        {
+            var wanted = IT.CameraSystem.CameraBehaviorRegistry.SettingsTypeFor(_cameraMode);
+            if (wanted == null)
+            {
+                _cameraSettings = null;
+                return;
+            }
+            if (_cameraSettings == null || _cameraSettings.GetType() != wanted)
+                _cameraSettings = (IT.CameraSystem.CameraModeSettings)System.Activator.CreateInstance(wanted);
         }
 
         void SyncAndWarn(ref SegmentEdgeConfig cfg, SegmentEdge edge)

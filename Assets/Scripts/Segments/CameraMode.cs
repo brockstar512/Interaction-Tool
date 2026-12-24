@@ -18,5 +18,16 @@ namespace IT.Segments
 
         /// <summary>Camera holds a fixed framing for the segment.</summary>
         Fixed = 1,
+
+        // Epic 6 (OQ-3 ruled 2026-12-24): the PRD's mode numbers. Follow (0) behaves as
+        // DeadzoneFollow with default settings (OQ-2). Modes 5-8 stay behind the seam (OQ-20).
+        /// <summary>Mode 2: Fixed, with the segment's exits gated by its SegmentLock (5.3).</summary>
+        FixedLocked = 2,
+        /// <summary>Mode 3: follows once the followed point leaves a box around the camera centre.</summary>
+        DeadzoneFollow = 3,
+        /// <summary>Mode 4: the camera centre is the followed point.</summary>
+        AlwaysFollow = 4,
+        /// <summary>Mode 9 (LttP): fixed inside the segment; pans to the neighbour on a Slide edge.</summary>
+        SegmentSlide = 9,
     }
 }

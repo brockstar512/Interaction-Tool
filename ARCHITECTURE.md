@@ -495,3 +495,26 @@ seeds from this chain, not a literal.
 This foundation is built for personal cross-project reuse. API stability is informal — refactor freely between projects. Documentation is builder-guide grade; there are no plugin-distribution or external-API-compatibility constraints.
 
 _(This is the durable, canonical statement of the framework's reuse stance, referenced from the Epic 4.5 header in `epics.md`. It is deliberately NOT in `POST-V1-ROADMAP.md`, which tracks deferred work rather than a current architectural stance.)_
+
+## 15. Camera (Epic 6)
+
+One `CameraController` (`Assets/Scripts/Camera/`, namespace `IT.CameraSystem`; no Cinemachine, C-F) is a
+true-global on `SystemsRoot`. It owns no camera: it binds to each scene's main camera, keeps that camera's
+authored size, and moves only its position, in `LateUpdate` after `SegmentManager` and the edge policy.
+
+- **Which segment:** the one under the point the camera follows (point-in-rect, no colliders, C-E); if the
+  point is in no segment, the last one stays. A scene with no segments, or a segment without
+  `SegmentConfig`, leaves the camera as authored.
+- **Modes:** `SegmentConfig.CameraMode` picks an `ICameraBehavior` through `CameraBehaviorRegistry`, which
+  reads `[CameraBehavior(mode)]` attributes. **Adding a mode = a new `CameraMode` value + one behavior
+  file**; the controller has no switch over modes. A mode's per-segment settings are a `CameraModeSettings`
+  subclass held in `SegmentConfig`'s `[SerializeReference]` slot (no ScriptableObjects, C-B).
+- **Behaviors** compute a world-space centre and never snap; the controller snaps once (Story 6.4).
+- **Relocate:** after a Transport, Scene edge or door, the camera jumps to the new place under the cover
+  (the transporter's `CameraRelocateRequested`).
+
+**Spline extension point (FR-27, deferred; recorded, not implemented).** Spline modes 5 (spline follow +
+nudge) and 6 (spline follow, no nudge) will be added as `ICameraBehavior` files backed by Unity's
+**Splines package**: a `SplineContainer` placed in the scene (not a ScriptableObject), referenced from the
+mode's `CameraModeSettings` subclass. Whether to take the package dependency (PRD OQ-6) is decided when
+these modes are built. Mode 7 (directional favor) also waits behind the seam.
