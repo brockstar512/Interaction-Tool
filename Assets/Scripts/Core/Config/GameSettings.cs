@@ -33,5 +33,10 @@ namespace IT.Core.Config
         // SV-1 (owner-ruled 2026-12-19, OQ-1): the content prefab's Resources-relative name (C-B:
         // an identity is a plain string id). A consuming project points this at its own prefab.
         public string contentPrefab = GameConfig.FallbackContentPrefab;
+
+        // QA #41 (owner-ruled 2026-12-24, OQ-1): after the death animation of a player who is OUT OF
+        // LIVES, true leaves the body in the scene (faded to 40%), false removes it. A death with lives
+        // left ignores this: the respawn always replaces the body (OQ-2).
+        public bool keepBodyWhenOutOfLives = false;
     }
 }

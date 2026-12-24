@@ -1,0 +1,78 @@
+{
+  "meta": {
+    "id": "qa41-death-remove",
+    "intent": "QA #41 (Unity: the #41 commit): the placeholder death animation (blink, then fade) with keepBodyWhenOutOfLives false: a death with lives left fades out and the respawn replaces the body; an out-of-lives body fades out and is removed; the pause freezes the animation; GAME OVER still appears at once. MP55EdgeA, P1 on the KEYBOARD, P2 on the pad.",
+    "bootPath": "direct",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "c-arrive",
+      "a-single"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": true,
+    "p1": {
+      "playerId": "P1",
+      "deviceId": "",
+      "wrapperState": 0,
+      "currentHealth": 3,
+      "lives": 3,
+      "items": [],
+      "currentItemIndex": 0,
+      "activeStatuses": []
+    }
+  },
+  "rows": [
+    {
+      "id": "DA-PRE",
+      "text": "Setup check (done once, before Play)\n1. Assets/Prefabs/Player/Player.prefab, root 'Player': a Player Death Presentation component is there, with three sprites listed (Visual Root, Shadow, Item Origin)\n2. StreamingAssets/Config/game-settings.json has\n  \"keepBodyWhenOutOfLives\": false\nMark pass if both hold. If not: Stop, fix it, Play again",
+      "expectTags": [
+        "[Config]"
+      ]
+    },
+    {
+      "id": "DA-1",
+      "text": "A death with lives left: blink, fade out, then the respawn\n1. KEYBOARD: K (P1 dies)\n2. Check: P1 blinks, then fades fully out, then comes back at the start a moment later. The body never vanishes while still half-visible\n3. Check (Console), in this order: '[PlayerDeath] P1 death animation started', '… finished (faded out)', '[SpawnManager] P1 respawned'\n4. Check (Console): no 'no PlayerDeathPresentation' error\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerDeath]",
+        "[SpawnManager]"
+      ]
+    },
+    {
+      "id": "DA-2",
+      "text": "The pause freezes the death animation\n1. KEYBOARD: K, and at once Escape (pause)\n2. Check: the body stays as it is while the pause window is open; P1 does not come back\n3. KEYBOARD: choose Resume (number)\n4. Check: the animation finishes and P1 comes back\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerDeath]",
+        "[Pause]",
+        "[SpawnManager]"
+      ]
+    },
+    {
+      "id": "DA-3",
+      "text": "A player out of lives: the body fades out and is removed\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the box at the top centre says P2\n3. KEYBOARD: K, wait for P2 to come back. Repeat until P2 does not come back (four K in all)\n4. Check: on the last K, P2's body blinks, fades fully out, and is gone. P1 still walks\n5. Check (Console): '[PlayerDeath] P2 death animation finished (faded out)', then '[PlayerDeath] P2 body removed (out of lives)'\nAfter marking: KEYBOARD: T until the box says All. Keep playing",
+      "expectTags": [
+        "[PlayerDeath]",
+        "[SpawnManager]",
+        "[DebugKeys]"
+      ]
+    },
+    {
+      "id": "DA-4",
+      "text": "Game over still appears at once\n1. KEYBOARD: K until P1 does not come back\n2. Check: GAME OVER appears straight away, while P1's body is still blinking and fading behind it\n3. Check (Console): '[SpawnManager] session game over' comes before '[PlayerDeath] P1 death animation finished'\nAfter marking: Stop",
+      "expectTags": [
+        "[PlayerDeath]",
+        "[SpawnManager]"
+      ]
+    }
+  ]
+}

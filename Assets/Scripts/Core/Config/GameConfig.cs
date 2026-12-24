@@ -48,6 +48,9 @@ namespace IT.Core.Config
         public const string FallbackContentPrefab = "GameContent";
         public string ContentPrefab { get; }
 
+        // QA #41 (OQ-1): keep an out-of-lives player's body after its death animation.
+        public bool KeepBodyWhenOutOfLives { get; }
+
         public GameConfig(GameSettings s)
         {
             GameType        = ParseGameType(s.gameType);
@@ -103,6 +106,7 @@ namespace IT.Core.Config
             SaveEnabled     = s.saveEnabled;
             CraftingEnabled = s.craftingEnabled;
             DialogueEnabled = s.dialogueEnabled;
+            KeepBodyWhenOutOfLives = s.keepBodyWhenOutOfLives;
         }
 
         // Story 5.5: the Story 2.3 invalid-value pattern for the edge-policy tuning keys.

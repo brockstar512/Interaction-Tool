@@ -122,6 +122,19 @@ namespace IT.Player.Control
                 PlayerRoster.TryGetInstance()?.ReserveSlotGameOver(slot);
                 PlayerRoster.TryGetInstance()?.Deregister(wrapper);
 
+                // QA #41 (owner-ruled 2026-12-24, OQ-1/OQ-5): after the death animation the setting
+                // decides — keep the body (fade to 40%, stays) or remove it (fade out, destroyed).
+                // No PlayerDeathPresentation: nothing here, the body stays as before #41 (OQ-4; the
+                // death state already logged the error).
+                var deathFx = wrapper.GetComponent<IT.Player.Status.PlayerDeathPresentation>();
+                if (deathFx != null)
+                {
+                    bool keep = IT.Boot.SystemsRoot.Instance?.Config?.KeepBodyWhenOutOfLives ?? false;
+                    deathFx.SetEnding(keep ? IT.Player.Status.PlayerDeathPresentation.Ending.Kept
+                                           : IT.Player.Status.PlayerDeathPresentation.Ending.Removed);
+                    StartCoroutine(SettleBodyAfterDeath(deathFx, slot, keep));
+                }
+
                 // 4.6.1 R4 (DD5, DQ-8 ruled): SESSION game-over = ALL slots out — after
                 // this Deregister, zero registered wrappers means nobody is left (a
                 // Suspended player is still registered, so an unplugged pad does NOT
@@ -172,6 +185,10 @@ namespace IT.Player.Control
             // Dead wrapper stays REGISTERED + PAIRED through the delay (R3-Q2): shrinks DD9's join-race
             // window to the swap frame instead of the whole 1s.
             Debug.Log($"[SpawnManager] {slot} respawning in {RespawnDelaySeconds}s");
+            // QA #41 (OQ-2): with lives left the setting does not apply; the respawn replaces the body,
+            // so the animation always fades fully out.
+            wrapper.GetComponent<IT.Player.Status.PlayerDeathPresentation>()
+                ?.SetEnding(IT.Player.Status.PlayerDeathPresentation.Ending.Removed);
             // Story 5.5 R4: keep a handle so a transition can TAKE the pending respawn (OQ-5).
             var device = wrapper.PairedDevice;
             var co = StartCoroutine(RespawnAfterDelay(wrapper, slot, newLives, device, wrapper.transform.position));
@@ -230,9 +247,55 @@ namespace IT.Player.Control
             return SwapToFresh(old, slot, lives, device, position);
         }
 
+        // QA #41: the longest a respawn or a body removal waits for the death animation (game time).
+        const float DeathAnimationCapSeconds = 5f;
+
+        // QA #41 (OQ-1/OQ-5): an out-of-lives body, after its death animation: removed (destroyed;
+        // its OnDestroy → Deregister is the idempotent no-op, R2.5) or kept (left faded in the scene,
+        // still in PlayerDeathState; Story 7.1's revive may use it). If the body's scene unloads first,
+        // it simply ends.
+        IEnumerator SettleBodyAfterDeath(IT.Player.Status.PlayerDeathPresentation deathFx, string slot, bool keep)
+        {
+            float waited = 0f;
+            while (deathFx != null && !deathFx.Finished && waited < DeathAnimationCapSeconds)
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+            if (deathFx == null) yield break;   // scene unloaded with the body
+            if (!deathFx.Finished)
+                Debug.LogWarning($"[SpawnManager] {slot}: death animation not finished after {DeathAnimationCapSeconds}s — settling the body anyway");
+            if (keep)
+            {
+                Debug.Log($"[PlayerDeath] {slot} body kept (keepBodyWhenOutOfLives)");
+            }
+            else
+            {
+                Debug.Log($"[PlayerDeath] {slot} body removed (out of lives)");
+                Destroy(deathFx.gameObject);
+            }
+        }
+
         IEnumerator RespawnAfterDelay(PlayerWrapper old, string slot, int lives, InputDevice device, Vector3 deathPos)
         {
             yield return new WaitForSeconds(RespawnDelaySeconds);
+
+            // QA #41 (accepted shape): the respawn waits for the death animation's finished moment when
+            // it runs longer than the 1 s timer (never with the 0.8 s default). The pending entry stays
+            // until the swap, so a transition can still TAKE the respawn meanwhile (5.5 R4; it cuts the
+            // animation short). Capped so a broken animation cannot block a respawn.
+            var deathFx = old != null ? old.GetComponent<IT.Player.Status.PlayerDeathPresentation>() : null;
+            if (deathFx != null && !deathFx.Finished)
+            {
+                float waited = 0f;
+                while (old != null && deathFx != null && !deathFx.Finished && waited < DeathAnimationCapSeconds)
+                {
+                    waited += Time.deltaTime;
+                    yield return null;
+                }
+                if (old != null && deathFx != null && !deathFx.Finished)
+                    Debug.LogWarning($"[SpawnManager] {slot}: death animation not finished after {DeathAnimationCapSeconds}s — respawning anyway");
+            }
             _pending.Remove(old);   // 5.5 R4: the timer ran out; nothing left for a transition to take
 
             // Robust to the captured wrapper dying externally mid-window (scene unload during the 1s):

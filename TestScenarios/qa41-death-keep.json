@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "id": "qa41-death-keep",
+    "intent": "QA #41 with keepBodyWhenOutOfLives true: a death with lives left STILL fades out and is replaced (the setting does not apply); an out-of-lives body fades to 40% and stays. Then the setting goes back. MP55EdgeA, P1 on the KEYBOARD, P2 on the pad.",
+    "bootPath": "direct",
+    "startScene": "MP55EdgeA",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "c-arrive",
+      "a-single"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": true,
+    "p1": {
+      "playerId": "P1",
+      "deviceId": "",
+      "wrapperState": 0,
+      "currentHealth": 3,
+      "lives": 3,
+      "items": [],
+      "currentItemIndex": 0,
+      "activeStatuses": []
+    }
+  },
+  "rows": [
+    {
+      "id": "DK-PRE",
+      "text": "Setup check (done once, before Play)\nStreamingAssets/Config/game-settings.json has\n  \"keepBodyWhenOutOfLives\": true\nCheck (Console): the '[Config]' line ends with 'keepBodyWhenOutOfLives=True'\nMark pass if both hold. If not: Stop, set it, Play again",
+      "expectTags": [
+        "[Config]"
+      ]
+    },
+    {
+      "id": "DK-1",
+      "text": "Lives left: the setting does not apply\n1. KEYBOARD: K (P1 dies)\n2. Check: P1 blinks, fades fully out, and comes back, exactly as with the setting off\n3. Check (Console): '… finished (faded out)', no 'body kept' line\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerDeath]",
+        "[SpawnManager]"
+      ]
+    },
+    {
+      "id": "DK-2",
+      "text": "Out of lives: the body stays, faded\n1. PAD: Start (P2 joins)\n2. KEYBOARD: T until the box at the top centre says P2\n3. KEYBOARD: K, wait for P2 to come back. Repeat until P2 does not come back (four K in all)\n4. Check: on the last K, P2's body blinks, then fades to faint and STAYS where it fell\n5. Check (Console): '[PlayerDeath] P2 death animation finished (faded to 40%; the body stays)', then '[PlayerDeath] P2 body kept (keepBodyWhenOutOfLives)'\n6. KEYBOARD: T until the box says All. Walk P1 next to the faint body\n7. Check: P1 still walks; nothing else happens\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerDeath]",
+        "[SpawnManager]",
+        "[DebugKeys]"
+      ]
+    },
+    {
+      "id": "DK-BACK",
+      "text": "Put the setting back\n1. Stop\n2. Set \"keepBodyWhenOutOfLives\" back to false in game-settings.json\n3. Check: git shows no change to game-settings.json\nMark pass once it does",
+      "expectTags": []
+    }
+  ]
+}
