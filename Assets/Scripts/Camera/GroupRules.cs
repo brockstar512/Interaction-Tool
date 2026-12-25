@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using IT.Boot;
@@ -13,8 +14,12 @@ namespace IT.CameraSystem
     /// </summary>
     public interface IFramingTarget
     {
-        /// <summary>False when there is nobody to frame (empty roster): the camera holds.</summary>
-        bool TryGetTarget(IReadOnlyList<PlayerWrapper> players, out Vector2 point);
+        /// <summary>False when there is nobody to frame (empty roster): the camera holds.
+        /// <paramref name="positionOf"/> says which position of each player to use: the camera asks once
+        /// with the physics position (<see cref="GroupRules.BodyPosition"/>, to pick the segment, so it
+        /// agrees with segment membership and the edge policy) and once with the drawn position
+        /// (<see cref="GroupRules.DrawnPosition"/>, to frame, so the view moves with what is on screen).</summary>
+        bool TryGetTarget(IReadOnlyList<PlayerWrapper> players, Func<PlayerWrapper, Vector2> positionOf, out Vector2 point);
     }
 
     /// <summary>
@@ -35,17 +40,17 @@ namespace IT.CameraSystem
     /// lives is deregistered, so does not, even when its body is kept (OQ-14 ruled).</summary>
     public sealed class MidpointFraming : IFramingTarget
     {
-        public bool TryGetTarget(IReadOnlyList<PlayerWrapper> players, out Vector2 point)
+        public bool TryGetTarget(IReadOnlyList<PlayerWrapper> players, Func<PlayerWrapper, Vector2> positionOf, out Vector2 point)
         {
             point = default;
-            if (players == null) return false;
+            if (players == null || positionOf == null) return false;
             Vector2 sum = Vector2.zero;
             int n = 0;
             for (int i = 0; i < players.Count; i++)
             {
                 var w = players[i];
                 if (w == null) continue;
-                sum += w.EffectivePosition;
+                sum += positionOf(w);
                 n++;
             }
             if (n == 0) return false;
@@ -124,6 +129,35 @@ namespace IT.CameraSystem
             Framing = new MidpointFraming();
             Constraint = new SeparationLimit(max);
             Debug.Log($"[Camera] multiplayerPriority {priority} — framing: group midpoint; keeping together: separation limit {max:0.#}");
+        }
+
+        // ── the two positions of a player (camera jitter fix, owner-authorized 2026-12-25) ──────────
+
+        /// <summary>
+        /// The physics position (<see cref="PlayerWrapper.EffectivePosition"/>): what segment membership,
+        /// the edge policy and the separation limit use. It changes only on physics steps (50 a second).
+        /// </summary>
+        public static Vector2 BodyPosition(PlayerWrapper w) => w.EffectivePosition;
+
+        /// <summary>Further than this from the body, the drawn position is a teleport the transform has
+        /// not caught up with yet (an eject sets only the body), so the body is used instead.</summary>
+        public const float DrawnCatchUpLimit = 1f;
+
+        /// <summary>
+        /// Where the player is DRAWN this frame, for framing only. The player's Rigidbody2D interpolates,
+        /// so its transform moves every rendered frame while the body moves only on physics steps; a
+        /// camera following the body in LateUpdate steps at 50 Hz against a sprite drawn smoothly, which
+        /// reads as the player jittering while the camera moves (sitting 2026-12-25, finding 1).
+        /// While driving: the vehicle's body. TestVehicle does not interpolate, so its body is exactly
+        /// where it is drawn (if a vehicle ever interpolates, this needs the vehicle's transform).
+        /// Never used for membership, the edge policy or the separation limit.
+        /// </summary>
+        public static Vector2 DrawnPosition(PlayerWrapper w)
+        {
+            Vector2 body = w.EffectivePosition;
+            if (w.IsPossessingVehicle) return body;
+            Vector2 drawn = w.transform.position;
+            return (drawn - body).sqrMagnitude <= DrawnCatchUpLimit * DrawnCatchUpLimit ? drawn : body;
         }
 
         /// <summary>The one call every movement site makes (OQ-13). No constraint configured = unchanged.</summary>

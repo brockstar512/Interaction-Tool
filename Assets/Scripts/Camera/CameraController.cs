@@ -122,9 +122,13 @@ namespace IT.CameraSystem
 
         void Step(bool immediate)
         {
-            if (!TryFollowPoint(out var follow)) return;   // nobody registered (Title, game over): hold
+            // Two points (jitter fix 2026-12-25): the segment is picked from the players' physics
+            // positions, so it agrees with SegmentManager and the edge policy; the view frames where the
+            // players are DRAWN this frame, so it moves smoothly with the interpolated sprites.
+            if (!TryFollowPoint(GroupRules.BodyPosition, out var body)) return;   // nobody registered (Title, game over): hold
+            if (!TryFollowPoint(GroupRules.DrawnPosition, out var follow)) follow = body;
 
-            var seg = PickSegment(follow);
+            var seg = PickSegment(body);
             if (seg == null)
             {
                 Note("[Camera] no segment — camera as authored");
@@ -236,13 +240,14 @@ namespace IT.CameraSystem
 
         // ── helpers ─────────────────────────────────────────────────────────────────────────────
 
-        /// <summary>The point the camera follows, from plug-in point 1 (Story 6.5; shared = the midpoint).</summary>
-        bool TryFollowPoint(out Vector2 point)
+        /// <summary>The point the camera follows, from plug-in point 1 (Story 6.5; shared = the midpoint),
+        /// using the given position of each player.</summary>
+        bool TryFollowPoint(System.Func<PlayerWrapper, Vector2> positionOf, out Vector2 point)
         {
             point = default;
             var roster = PlayerRoster.TryGetInstance();
             if (roster == null || roster.Wrappers.Count == 0) return false;
-            return GroupRules.Framing != null && GroupRules.Framing.TryGetTarget(roster.Wrappers, out point);
+            return GroupRules.Framing != null && GroupRules.Framing.TryGetTarget(roster.Wrappers, positionOf, out point);
         }
 
         // ── slide pan (Story 6.3, DD-6, OQ-9 / OQ-10) ──────────────────────────────────────────
