@@ -24,6 +24,7 @@ namespace IT.CameraSystem
     public class CameraController : MonoBehaviour
     {
         const float SegmentEaseSeconds = 0.3f;   // OQ-8 ruled
+        const float SettleSeconds = 0.2f;        // two-phase crossing, phase 2 (owner-ruled 2026-12-25)
 
         Camera _cam;
         SegmentBounds _segment;          // the segment being framed
@@ -41,6 +42,14 @@ namespace IT.CameraSystem
         float _easeSeconds = SegmentEaseSeconds;
         PanEase _easeCurve = PanEase.EaseInOut;
         string _panLabel;                // non-null while the running ease is a slide pan (6.3)
+
+        // Two-phase crossing (sitting 2026-12-25 finding 2, Option A ruled): phase 1 eases along the
+        // crossing direction while the other axis holds; phase 2 settles the other axis over 0.2 s, only
+        // if it needs to move. Applies to Seamless crossings and Slide pans alike.
+        bool _crossIsX;                  // true = the crossing runs along x (left/right); the other axis is y
+        bool _settling;                  // phase 2 running
+        float _settleT;
+        float _settleFrom;               // the other axis's value when phase 2 began
 
         // Story 6.3: a Slide crossing holds the camera on the destination until the edge policy reports
         // the group moved (SlideResolved), so a lagging player's midpoint cannot pull it back.
@@ -101,6 +110,7 @@ namespace IT.CameraSystem
             _behavior = null;
             _hasLogical = false;
             _easeT = -1f;
+            _settling = false;
             _panLabel = null;
             _forced = null;
             _panPending = false;
@@ -137,6 +147,7 @@ namespace IT.CameraSystem
 
             if (seg != _segment)
             {
+                var previous = _segment;
                 var cfg = seg.GetComponent<SegmentConfig>();
                 bool hadFraming = _behavior != null && _hasLogical;
                 _segment = seg;
@@ -161,6 +172,8 @@ namespace IT.CameraSystem
                 {
                     _easeFrom = _shown;
                     _easeT = 0f;
+                    _settling = false;
+                    _crossIsX = CrossesAlongX(previous, seg, _shown);
                     if (_panPending)
                     {
                         _easeSeconds = _pendingPanSeconds;
@@ -205,23 +218,94 @@ namespace IT.CameraSystem
             Vector2 pos = target;
             if (_easeT >= 0f && !immediate)
             {
-                _easeT += Time.deltaTime;
-                float k = _easeSeconds > 0f ? Mathf.Clamp01(_easeT / _easeSeconds) : 1f;
-                pos = Vector2.Lerp(_easeFrom, target, SegmentSlideCamera.Evaluate(_easeCurve, k));
-                if (k >= 1f)
-                {
-                    _easeT = -1f;
-                    if (_panLabel != null) Debug.Log($"[Camera] slide pan {_panLabel} done");
-                    _panLabel = null;
-                }
+                pos = StepCrossing(target);
             }
             else if (immediate)
             {
                 _easeT = -1f;
+                _settling = false;
                 _panLabel = null;
             }
 
             Apply(pos);
+        }
+
+        // ── two-phase crossing (finding 2, Option A) ────────────────────────────────────────────
+
+        /// <summary>
+        /// One frame of a crossing. Phase 1: the crossing axis eases from where the view was to the new
+        /// mode's target (0.3 s, or the slide setting's length and curve for a Slide pan) while the other
+        /// axis holds. Phase 2: if the other axis is more than half a pixel from the target, it eases there
+        /// over 0.2 s (ease in-out) while the crossing axis follows the target directly. The target is
+        /// recomputed every frame, so a moving player is followed throughout.
+        /// </summary>
+        Vector2 StepCrossing(Vector2 target)
+        {
+            float tMain = _crossIsX ? target.x : target.y;
+            float tCross = _crossIsX ? target.y : target.x;
+            float fromMain = _crossIsX ? _easeFrom.x : _easeFrom.y;
+            float fromCross = _crossIsX ? _easeFrom.y : _easeFrom.x;
+            float main, cross;
+
+            if (!_settling)
+            {
+                _easeT += Time.deltaTime;
+                float k = _easeSeconds > 0f ? Mathf.Clamp01(_easeT / _easeSeconds) : 1f;
+                main = Mathf.LerpUnclamped(fromMain, tMain, SegmentSlideCamera.Evaluate(_easeCurve, k));
+                cross = fromCross;
+                if (k >= 1f)
+                {
+                    float halfPixel = _ppu > 0 ? 0.5f / _ppu : 0.001f;
+                    if (Mathf.Abs(tCross - fromCross) > halfPixel)
+                    {
+                        _settling = true;
+                        _settleT = 0f;
+                        _settleFrom = fromCross;
+                        Debug.Log($"[Camera] crossing along {(_crossIsX ? "x" : "y")} done; settling {(_crossIsX ? "y" : "x")} " +
+                                  $"by {tCross - fromCross:0.##} over {SettleSeconds:0.##}s");
+                    }
+                    else
+                    {
+                        EndCrossing();
+                    }
+                }
+            }
+            else
+            {
+                _settleT += Time.deltaTime;
+                float k = Mathf.Clamp01(_settleT / SettleSeconds);
+                main = tMain;
+                cross = Mathf.LerpUnclamped(_settleFrom, tCross, SegmentSlideCamera.Evaluate(PanEase.EaseInOut, k));
+                if (k >= 1f) EndCrossing();
+            }
+            return _crossIsX ? new Vector2(main, cross) : new Vector2(cross, main);
+        }
+
+        void EndCrossing()
+        {
+            _easeT = -1f;
+            _settling = false;
+            if (_panLabel != null) Debug.Log($"[Camera] slide pan {_panLabel} done");
+            _panLabel = null;
+        }
+
+        /// <summary>
+        /// The crossing direction, from the two segments' rectangles: the axis on which they touch (or are
+        /// furthest from overlapping). F|D side by side = x; F over L = y. With no previous segment, the
+        /// larger move from where the view is to the new segment's centre.
+        /// </summary>
+        static bool CrossesAlongX(SegmentBounds from, SegmentBounds to, Vector2 shown)
+        {
+            var b = to.WorldBounds;
+            if (from == null)
+            {
+                Vector2 d = (Vector2)b.center - shown;
+                return Mathf.Abs(d.x) >= Mathf.Abs(d.y);
+            }
+            var a = from.WorldBounds;
+            float gapX = Mathf.Max(b.min.x - a.max.x, a.min.x - b.max.x);   // ≥ 0 when side by side
+            float gapY = Mathf.Max(b.min.y - a.max.y, a.min.y - b.max.y);   // ≥ 0 when one is above the other
+            return gapX >= gapY;
         }
 
         // ── relocate after a Transport / Scene edge / door (DD-7, OQ-11) ─────────────────────────
