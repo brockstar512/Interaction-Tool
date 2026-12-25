@@ -59,7 +59,7 @@
     },
     {
       "id": "CAM-6",
-      "text": "A Seamless crossing glides, it does not jump\n1. KEYBOARD: walk P1 left out of green into blue, then on left into grey\n2. Check: at each crossing the view glides to the new area in about a third of a second, with no jump\nKeep playing after marking",
+      "text": "A Seamless crossing slides along the crossing, then settles\n1. KEYBOARD: in green, walk P1 up until level with the top of the grey area, then left out of green into blue, then on left into grey, staying at that height\n2. Check: at each crossing the view first slides left only (about a third of a second); then, only if it needs to, it moves up or down into place (about a fifth of a second). It never moves diagonally and never jumps\n3. Check: crossing from blue into grey, the view settles down to the middle of grey after the slide\n4. Check (Console): '[Camera] crossing along x done; settling y by …' appears for the blue-to-grey crossing\nKeep playing after marking",
       "expectTags": [
         "[Camera]"
       ]

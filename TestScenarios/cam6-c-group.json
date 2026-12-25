@@ -70,7 +70,7 @@
     },
     {
       "id": "CAM-26",
-      "text": "Slide pan into a Slide area\n1. KEYBOARD and PAD: walk both players right out of the blue area into the green area (W). Keep them close\n2. KEYBOARD: walk P1 right out of green into the brown area (S1)\n3. Check: the view pans to brown over about half a second; P1 keeps walking during the pan; P2 is brought along\n4. Check (Console): '[Camera] slide pan 'W'→'S1' started', then '… done', and '[EdgePolicy] slide 'W'→'S1' resolved'\nKeep playing after marking",
+      "text": "Slide pan into a Slide area\n1. KEYBOARD and PAD: walk both players right out of the blue area into the green area (W). Keep them close\n2. KEYBOARD: walk P1 up until level with the top of the brown area (S1), then right out of green into brown\n3. Check: the view pans right to brown over about half a second, then settles down into place (about a fifth of a second). It never moves diagonally. P1 keeps walking during the pan; P2 is brought along\n4. Check (Console): '[Camera] slide pan 'W'→'S1' started', then '[Camera] crossing along x done; settling y by …', then '… done', and '[EdgePolicy] slide 'W'→'S1' resolved'\nKeep playing after marking",
       "expectTags": [
         "[Camera]",
         "[EdgePolicy]"
@@ -78,7 +78,7 @@
     },
     {
       "id": "CAM-27",
-      "text": "Slide back\n1. KEYBOARD: walk P1 left out of brown into green\n2. Check: the view pans back to green; P2 is brought along\n3. Check (Console): '[Camera] slide pan 'S1'→'W' started'\nKeep playing after marking",
+      "text": "Slide back\n1. KEYBOARD: in brown, walk P1 up near the top, then left out of brown into green\n2. Check: the view pans left to green, then settles up into place. It never moves diagonally. P2 is brought along\n3. Check (Console): '[Camera] slide pan 'S1'→'W' started', then '… settling y …', then '… done'\nKeep playing after marking",
       "expectTags": [
         "[Camera]",
         "[EdgePolicy]"
@@ -86,7 +86,7 @@
     },
     {
       "id": "CAM-28",
-      "text": "Pan between two Slide areas\n1. KEYBOARD: walk P1 right into brown, then right again out of brown into the orange area (S2)\n2. Check: the view pans from brown to orange\n3. Check (Console): '[Camera] slide pan 'S1'→'S2' started'\nKeep playing after marking",
+      "text": "Pan between two Slide areas\n1. KEYBOARD: walk P1 right into brown, then right again out of brown into the orange area (S2)\n2. Check: the view pans straight right from brown to orange, with no up or down move after it (the two areas are level)\n3. Check (Console): '[Camera] slide pan 'S1'→'S2' started', then '… done', with no 'settling' line between them\nKeep playing after marking",
       "expectTags": [
         "[Camera]",
         "[EdgePolicy]"
