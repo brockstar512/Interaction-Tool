@@ -40,7 +40,7 @@
     },
     {
       "id": "CAM-21",
-      "text": "Fixed ignores the players\n1. KEYBOARD and PAD: walk both players left into the grey area (F)\n2. KEYBOARD and PAD: walk the two players apart inside grey\n3. Check: the view does not move\nKeep playing after marking",
+      "text": "Fixed ignores the players\n1. KEYBOARD and PAD: walk both players left into the grey area (F). On the way in, the view first follows in blue and then glides into grey once the players' midpoint crosses into it. That glide is expected and is NOT what this row checks\n2. Once both players are inside grey: KEYBOARD and PAD: walk them apart, staying inside grey\n3. Check: while both players are inside grey, the view does not move\nKeep playing after marking",
       "expectTags": [
         "[Camera]"
       ]
