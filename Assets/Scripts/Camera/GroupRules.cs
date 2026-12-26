@@ -4,6 +4,7 @@ using UnityEngine;
 using IT.Boot;
 using IT.Core.Config;
 using IT.Player.Control;
+using IT.Segments;
 
 namespace IT.CameraSystem
 {
@@ -60,19 +61,19 @@ namespace IT.CameraSystem
     }
 
     /// <summary>
-    /// Shared priority keeping-together (DD-10, OQ-13 / OQ-14 / OQ-15 ruled): a step that would take the
-    /// mover more than <c>maxPlayerSeparation</c> from any other registered player is cut back onto that
-    /// distance, so the mover can still slide along the limit and can always step back towards the group.
-    /// Nothing is pushed or pulled: it only shortens the mover's own step (shared priority only). If a
-    /// placement (a join, a respawn, a landing) already left two players further apart, steps that do not
-    /// widen the gap are allowed. Pure math on positions: no Physics2D, no Rigidbody behaviour.
+    /// Shared priority keeping-together (DD-10, OQ-13 / OQ-14 / OQ-15 ruled; shape re-ruled 2026-12-25): a
+    /// step that would take the mover outside the separation BOX around any other registered player
+    /// (<see cref="SeparationBox"/>: the view less 1 unit each side, capped by <c>maxPlayerSeparation</c>,
+    /// each axis on its own) is cut back on that axis only, so the mover slides straight along the box's
+    /// side and can always step back towards the group. Nothing is pushed or pulled: it only shortens the
+    /// mover's own step (shared priority only). If a placement (a join, a respawn, a landing) already left
+    /// two players further apart on an axis, steps that do not widen that axis are allowed. Pure math on
+    /// positions: no Physics2D, no Rigidbody behaviour.
     /// </summary>
     public sealed class SeparationLimit : IGroupConstraint
     {
-        readonly float _max;
+        const float ReleaseMargin = 0.25f;   // back this far inside the box on both axes = a new breach logs again
         readonly HashSet<string> _holding = new HashSet<string>();   // one log per breach
-
-        public SeparationLimit(float max) { _max = max; }
 
         public Vector2 AdjustStep(PlayerWrapper mover, Vector2 step)
         {
@@ -82,6 +83,7 @@ namespace IT.CameraSystem
             var others = roster.Wrappers;
             if (others.Count < 2) return step;
 
+            Vector2 limits = SeparationBox.Limits;
             Vector2 pos = mover.EffectivePosition;
             Vector2 s = step;
             for (int pass = 0; pass < 2; pass++)            // two passes settle up to four players
@@ -91,21 +93,35 @@ namespace IT.CameraSystem
                     var other = others[i];
                     if (other == null || other == mover) continue;
                     Vector2 o = other.EffectivePosition;
-                    float allowed = Mathf.Max(_max, Vector2.Distance(pos, o));
-                    Vector2 d = pos + s - o;
-                    float dist = d.magnitude;
+                    Vector2 now = pos - o;
+                    bool cutX = CutAxis(now.x, ref s.x, limits.x);
+                    bool cutY = CutAxis(now.y, ref s.y, limits.y);
                     string key = mover.PlayerId + "|" + other.PlayerId;
-                    if (dist <= allowed)
+                    if (cutX || cutY)
                     {
-                        if (dist < _max - 0.25f) _holding.Remove(key);
-                        continue;
+                        if (_holding.Add(key))
+                            Debug.Log($"[Camera] separation limit holds {mover.PlayerId} at " +
+                                      $"{SeparationBox.Describe(pos + s, o)} from {other.PlayerId} (box {SeparationBox.DescribeLimits()})");
                     }
-                    s = o + d / dist * allowed - pos;       // back onto the limit
-                    if (_holding.Add(key))
-                        Debug.Log($"[Camera] separation limit holds {mover.PlayerId} ({_max:0.#} from {other.PlayerId})");
+                    else
+                    {
+                        Vector2 next = pos + s - o;
+                        if (Mathf.Abs(next.x) < limits.x - ReleaseMargin && Mathf.Abs(next.y) < limits.y - ReleaseMargin)
+                            _holding.Remove(key);
+                    }
                 }
             }
             return s;
+        }
+
+        // One axis: the gap may not grow past max(limit, the gap now). Cuts the step on this axis only.
+        static bool CutAxis(float gapNow, ref float step, float limit)
+        {
+            float allowed = Mathf.Max(limit, Mathf.Abs(gapNow));
+            float next = gapNow + step;
+            if (Mathf.Abs(next) <= allowed) return false;
+            step = Mathf.Sign(next) * allowed - gapNow;     // back onto the side of the box
+            return true;
         }
     }
 
@@ -123,12 +139,14 @@ namespace IT.CameraSystem
         {
             var priority = config != null ? config.MultiplayerPriority : MultiplayerPriority.Shared;
             float max = config != null ? config.MaxPlayerSeparation : GameConfig.FallbackMaxPlayerSeparation;
+            SeparationBox.SetCap(max);   // the box is the cap until the camera binds and fits it to the view
             if (priority == MultiplayerPriority.Player1)
                 Debug.LogWarning("[Camera] multiplayerPriority 'Player1' is not built yet (Story 7.5) — using Shared");
             // Epic 6 ships the shared implementations only (MP-14); Story 7.5 adds Player 1's here.
             Framing = new MidpointFraming();
-            Constraint = new SeparationLimit(max);
-            Debug.Log($"[Camera] multiplayerPriority {priority} — framing: group midpoint; keeping together: separation limit {max:0.#}");
+            Constraint = new SeparationLimit();
+            Debug.Log($"[Camera] multiplayerPriority {priority} — framing: group midpoint; keeping together: separation box " +
+                      $"(the view less {SeparationBox.ViewMargin:0.#} each side, capped at {max:0.#} on each axis)");
         }
 
         // ── the two positions of a player (camera jitter fix, owner-authorized 2026-12-25) ──────────

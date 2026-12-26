@@ -107,9 +107,10 @@ namespace IT.Segments
             }
         }
 
-        /// <summary>True when two players are further apart than <see cref="MaxPlayerSeparation"/>.</summary>
+        /// <summary>True when two players are outside the separation box (<see cref="SeparationBox"/>, the same
+        /// shape the walking limit uses; owner ruling 2026-12-25), beyond its small tolerance.</summary>
         public bool IsBeyondSeparation(PlayerWrapper a, PlayerWrapper b)
-            => a != null && b != null && Vector2.Distance(a.EffectivePosition, b.EffectivePosition) > MaxPlayerSeparation;
+            => a != null && b != null && SeparationBox.IsBeyond(a.EffectivePosition, b.EffectivePosition);
 
         /// <summary>The player's trail (oldest first). Empty when unknown.</summary>
         public IReadOnlyList<Vector2> TrailOf(PlayerWrapper w)
@@ -440,11 +441,11 @@ namespace IT.Segments
                 var b = wrappers[j];
                 if (a == null || b == null) continue;
                 string key = string.CompareOrdinal(a.PlayerId, b.PlayerId) < 0 ? a.PlayerId + "|" + b.PlayerId : b.PlayerId + "|" + a.PlayerId;
-                float d = Vector2.Distance(a.EffectivePosition, b.EffectivePosition);
-                if (d > MaxPlayerSeparation)
+                if (SeparationBox.IsBeyond(a.EffectivePosition, b.EffectivePosition))
                 {
                     if (_breaches.Add(key))
-                        Debug.Log($"[EdgePolicy] separation {MaxPlayerSeparation} exceeded ({a.PlayerId}–{b.PlayerId} = {d:0.0}) by a placement — walking further apart is held by the separation limit");
+                        Debug.Log($"[EdgePolicy] separation box {SeparationBox.DescribeLimits()} exceeded ({a.PlayerId}–{b.PlayerId}: " +
+                                  $"{SeparationBox.Describe(a.EffectivePosition, b.EffectivePosition)}) by a placement — walking further apart is held by the separation limit");
                 }
                 else _breaches.Remove(key);
             }

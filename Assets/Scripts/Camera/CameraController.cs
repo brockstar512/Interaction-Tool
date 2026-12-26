@@ -119,12 +119,12 @@ namespace IT.CameraSystem
             _ppu = cfg != null ? cfg.PixelsPerUnit : IT.Core.Config.GameConfig.FallbackPixelsPerUnit;
             Debug.Log($"[Camera] bound to '{_cam.gameObject.scene.name}' camera (size {_cam.orthographicSize:0.##}, snapping to {_ppu} px per unit)");
 
-            // Story 6.5 (OQ-15 ruled): warn when the separation limit does not fit this camera's view
-            // with a 1-unit margin (the limit is what keeps everyone in view; there is no zoom, OQ-12).
-            float sep = cfg != null ? cfg.MaxPlayerSeparation : IT.Core.Config.GameConfig.FallbackMaxPlayerSeparation;
-            float view = 2f * Mathf.Min(_cam.orthographicSize, _cam.orthographicSize * _cam.aspect);
-            if (sep + 1f > view)
-                Debug.LogWarning($"[Camera] maxPlayerSeparation {sep:0.#} does not fit '{_cam.gameObject.scene.name}' camera view ({view:0.#} units) with a 1-unit margin — players at the limit can be off-screen");
+            // Separation box (owner ruling 2026-12-25, replaces the 6.5 fit warning): size the players' box
+            // to this camera's view less 1 unit each side, capped by maxPlayerSeparation. The box always
+            // fits the view, so no fit warning is needed.
+            SeparationBox.FitToView(2f * HalfView());
+            Debug.Log($"[Camera] separation box {SeparationBox.DescribeLimits()} (view {2f * HalfView().x:0.#} × {2f * HalfView().y:0.#} " +
+                      $"less {SeparationBox.ViewMargin:0.#} each side, capped at {SeparationBox.Cap:0.#})");
             return true;
         }
 
