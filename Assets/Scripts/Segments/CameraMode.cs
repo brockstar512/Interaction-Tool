@@ -29,5 +29,9 @@ namespace IT.Segments
         AlwaysFollow = 4,
         /// <summary>Mode 9 (LttP): fixed inside the segment; pans to the neighbour on a Slide edge.</summary>
         SegmentSlide = 9,
+        // 10 is proposed for auto-scroll (Story 7.6); not built.
+        /// <summary>Mode 11 (Story 6.6, owner 2026-12-26): slides along the crossing to the segment's near edge,
+        /// keeps the other axis where the view was (no second adjusting move), then holds still.</summary>
+        SlideHold = 11,
     }
 }

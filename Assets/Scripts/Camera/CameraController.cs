@@ -28,6 +28,8 @@ namespace IT.CameraSystem
 
         Camera _cam;
         SegmentBounds _segment;          // the segment being framed
+        bool _hasPrevious;               // Story 6.6: the camera came to _segment by a crossing from _previousBounds
+        Bounds _previousBounds;
         SegmentConfig _config;
         CameraMode _mode;
         ICameraBehavior _behavior;       // null = no behavior built for the mode → camera as authored
@@ -125,7 +127,25 @@ namespace IT.CameraSystem
             SeparationBox.FitToView(2f * HalfView());
             Debug.Log($"[Camera] separation box {SeparationBox.DescribeLimits()} (view {2f * HalfView().x:0.#} × {2f * HalfView().y:0.#} " +
                       $"less {SeparationBox.ViewMargin:0.#} each side, capped at {SeparationBox.Cap:0.#})");
+            CheckSegments();
             return true;
+        }
+
+        // Story 6.6: let each segment's behavior check its own authoring against this camera's view, once
+        // per bind (asks the behavior through ICheckSegments, never the mode).
+        void CheckSegments()
+        {
+            var mgr = SegmentManager.TryGetInstance();
+            if (mgr == null) return;
+            var list = mgr.Segments;
+            var half = HalfView();
+            for (int i = 0; i < list.Count; i++)
+            {
+                var seg = list[i];
+                var cfg = seg != null ? seg.GetComponent<SegmentConfig>() : null;
+                if (cfg != null && CameraBehaviorRegistry.Create(cfg.CameraMode) is ICheckSegments check)
+                    check.CheckSegment(seg, list, half);
+            }
         }
 
         // ── the frame ───────────────────────────────────────────────────────────────────────────
@@ -161,6 +181,10 @@ namespace IT.CameraSystem
                 _mode = cfg.CameraMode;
                 _behavior = CameraBehaviorRegistry.Create(_mode);
                 _entered = false;
+                // Story 6.6: a crossing from a framed segment carries where it came from; a relocate or
+                // the first bind does not (previous is null there).
+                _hasPrevious = hadFraming && !immediate && previous != null;
+                _previousBounds = _hasPrevious ? previous.WorldBounds : default;
                 if (_behavior == null)
                 {
                     Note($"[Camera] no camera behavior for mode {_mode} (segment '{seg.SegmentId}') — camera as authored");
@@ -173,7 +197,8 @@ namespace IT.CameraSystem
                     _easeFrom = _shown;
                     _easeT = 0f;
                     _settling = false;
-                    _crossIsX = CrossesAlongX(previous, seg, _shown);
+                    _crossIsX = previous != null ? Crossing.AlongX(previous.WorldBounds, seg.WorldBounds)
+                                                 : Crossing.AlongX(_shown, seg.WorldBounds);
                     if (_panPending)
                     {
                         _easeSeconds = _pendingPanSeconds;
@@ -205,7 +230,8 @@ namespace IT.CameraSystem
             }
 
             var ctx = new CameraContext(_segment, follow, _logical, HalfView(), Time.deltaTime,
-                                        _config != null ? _config.CameraSettings : null);
+                                        _config != null ? _config.CameraSettings : null,
+                                        _shown, _hasPrevious, _previousBounds);
             if (!_entered)
             {
                 _behavior.Enter(ctx);
@@ -287,25 +313,6 @@ namespace IT.CameraSystem
             _settling = false;
             if (_panLabel != null) Debug.Log($"[Camera] slide pan {_panLabel} done");
             _panLabel = null;
-        }
-
-        /// <summary>
-        /// The crossing direction, from the two segments' rectangles: the axis on which they touch (or are
-        /// furthest from overlapping). F|D side by side = x; F over L = y. With no previous segment, the
-        /// larger move from where the view is to the new segment's centre.
-        /// </summary>
-        static bool CrossesAlongX(SegmentBounds from, SegmentBounds to, Vector2 shown)
-        {
-            var b = to.WorldBounds;
-            if (from == null)
-            {
-                Vector2 d = (Vector2)b.center - shown;
-                return Mathf.Abs(d.x) >= Mathf.Abs(d.y);
-            }
-            var a = from.WorldBounds;
-            float gapX = Mathf.Max(b.min.x - a.max.x, a.min.x - b.max.x);   // ≥ 0 when side by side
-            float gapY = Mathf.Max(b.min.y - a.max.y, a.min.y - b.max.y);   // ≥ 0 when one is above the other
-            return gapX >= gapY;
         }
 
         // ── relocate after a Transport / Scene edge / door (DD-7, OQ-11) ─────────────────────────
