@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "id": "cam6-f-slide-hold",
+    "intent": "Story 6.6 Slide-hold (mode 11; owner rulings SH-1..SH-12, 2026-12-26) and the Editor-only deadzone outline. P1 on the KEYBOARD; P2 on the pad from CAM-47. CAM6Test: H1 violet, H2 pink (3 higher), H3 teal (taller than the view), right of the orange area (S2). Turn the Game view's Gizmos button ON before Play.",
+    "bootPath": "direct",
+    "startScene": "CAM6Test",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "d-arrive",
+      "h-arrive"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "CAM-SH-PRE",
+      "text": "Start-of-Play warnings\n1. Check (Console): '[Camera] slide-hold 'H3' is larger than the view (18 × 20 against 17.8 × 10)'\n2. Check (Console): three 'the screens do not line up' warnings: 'H1' Left → 'S2', 'H1' Right → 'H2', 'H2' Left → 'H1'\n3. Check (Console): '[SegmentConfig]' partly-covered warnings for 'H1' Left (9 of its 10 units), 'H1' Right (7 of 10) and 'H2' Left (7 of 10), beside the old ones for 'W' Right and 'L' Left\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]",
+        "[SegmentConfig]"
+      ]
+    },
+    {
+      "id": "CAM-OUT",
+      "text": "The deadzone outline (Game view Gizmos ON)\n1. Check: in grey, nothing is drawn\n2. KEYBOARD: walk P1 right into blue and move about\n3. Check: a yellow box (2 × 1.5) is drawn around the middle of the view; the view moves only when P1 pushes against the box's edge\n4. KEYBOARD: walk P1 right into green\n5. Check: a small yellow cross is drawn at the middle of the view, on P1\n6. Turn Gizmos OFF, then ON. Check: the drawing disappears and comes back; nothing else changes\nKeep playing after marking",
+      "expectTags": []
+    },
+    {
+      "id": "CAM-40",
+      "text": "Into a Slide-hold area: one straight pan, no settle\n1. KEYBOARD: walk P1 right through green into brown, on into orange (S2), then right out of orange into violet (H1)\n2. Check: the view pans right once (about half a second) and stops. No up or down move after it\n3. Check (Console): '[Camera] slide pan 'S2'→'H1' started', '[Camera] slide-hold 'H1': landed along x at (108.89, 0.0); y held', then '… done', and NO 'settling' line\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-41",
+      "text": "Inside it, the view holds\n1. KEYBOARD: walk P1 all round violet, into each corner\n2. Check: the view does not move\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-42",
+      "text": "Into a screen that does not line up: the strip shows, no settle\n1. KEYBOARD: walk P1 right out of violet into pink (H2), which sits 3 units higher\n2. Check: the view pans right only and stops; it does NOT move up afterwards; a strip of empty background shows below pink\n3. Check (Console): '[Camera] slide-hold 'H2': landed along x at (126.89, 0.0); y held — shows 3.0 below the segment', and no 'settling' line\n4. For comparison: CAM-6 (Seamless into grey) does settle\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-43",
+      "text": "Back again: the near edge from the right\n1. KEYBOARD: walk P1 left out of pink into violet\n2. Check: the view pans left only and stops at x 109.11, y 0\n3. Check (Console): '[Camera] slide-hold 'H1': landed along x at (109.11, 0.0); y held'\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-49",
+      "text": "Paused during the pan\n1. KEYBOARD: walk P1 right out of violet into pink, and press Escape straight away (pause)\n2. Check: the pan stops where it is while the pause window is open\n3. KEYBOARD: choose Resume (number)\n4. Check: the pan finishes; no up or down move after it\n5. KEYBOARD: walk P1 back left into violet\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]",
+        "[Pause]"
+      ]
+    },
+    {
+      "id": "CAM-44",
+      "text": "Down into a taller area: pan along y only; the player can leave the view\n1. KEYBOARD: in violet, walk P1 down out of its bottom edge into teal (H3)\n2. Check: the view pans down only and stops; it does not move sideways\n3. Check (Console): '[Camera] slide-hold 'H3': landed along y at (…, -10.0); x held'\n4. KEYBOARD: keep walking P1 down\n5. Check: the view holds; P1 walks out of the bottom of the view (expected: teal is taller than the view, and the grid of screens is not built)\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-45",
+      "text": "A Transport into a Slide-hold area frames the player, then holds\n1. KEYBOARD: walk P1 down out of the bottom of teal\n2. Check: the screen fades; when it comes back P1 is in violet and the view is on violet's middle, with no sliding\n3. Check (Console): '[Camera] slide-hold 'H1': arrived — framed on the group (109.…, 0.0)' (x 109.0 to 109.11, depending on which arrival point P1 takes) and '[Camera] relocated → …' before '[Transition] Transport complete'\n4. KEYBOARD: walk P1 about inside violet. Check: the view holds\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]",
+        "[Transition]"
+      ]
+    },
+    {
+      "id": "CAM-46",
+      "text": "Leaving: the destination's rules\n1. KEYBOARD: walk P1 left out of violet into orange (S2)\n2. Check: the view pans left to orange's middle (orange is a Slide area: it centres)\n3. Check (Console): '[Camera] slide pan 'H1'→'S2' started (0.5s, EaseInOut)' and '… done'\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
+      "id": "CAM-47",
+      "text": "Two players into a Slide-hold area by a Slide edge\n1. PAD: Start (P2 joins beside P1 in orange)\n2. KEYBOARD: walk P1 right out of orange into violet. PAD: leave P2 behind\n3. Check: one straight pan; P2 is brought into violet beside P1; both are on screen; no settle\n4. Check (Console): '[EdgePolicy] slide 'S2'→'H1' Right by P1 — catch-up: P2', the 'landed along x' line, then '… resolved'\n5. KEYBOARD and PAD: walk both about inside violet. Check: the view holds\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]",
+        "[EdgePolicy]"
+      ]
+    },
+    {
+      "id": "CAM-48",
+      "text": "A death inside a Slide-hold area: the view holds\n1. KEYBOARD: T until the box at the top centre says P2, then K (P2 dies)\n2. Check: P2 comes back in violet beside P1 (the marker is far away in grey, so ruling D places it beside P1); the view does not move\n3. Check (Console): '[SpawnManager] P2 respawn spot (-4.00, 0.00) is outside the separation box …', then 'P2 respawned at', and no '[Camera] mode' line\n4. KEYBOARD: T until the box says All\nAfter marking: Stop",
+      "expectTags": [
+        "[SpawnManager]"
+      ]
+    }
+  ]
+}

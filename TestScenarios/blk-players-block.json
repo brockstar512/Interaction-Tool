@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "id": "blk-players-block",
+    "intent": "Players block each other, they do not push (owner 2026-12-26; players-block-plan.md). P1 on the KEYBOARD, P2 on the one cabled pad. A walker stops against a standing player and nobody slides; sliding along a player; the vehicle stops at a player; a push block still pushes a player, who stops dead with it; an unplugged body is a wall (last: it unplugs the pad). CAM6Test: the vehicle is at the top right of blue, the push block at the bottom right.",
+    "bootPath": "direct",
+    "startScene": "CAM6Test",
+    "allowSameModelPads": false,
+    "keepSandbox": false
+  },
+  "assert": {
+    "levelConfigPresent": false,
+    "markers": [
+      "",
+      "d-arrive"
+    ],
+    "maxGamepads": 1
+  },
+  "state": {
+    "activeSlot": 1,
+    "preferredPrimaryDevice": "keyboard",
+    "saveSlots": [],
+    "hasP1": false
+  },
+  "rows": [
+    {
+      "id": "BLK-PRE",
+      "text": "Setup\n1. PAD: Start (P2 joins)\n2. KEYBOARD and PAD: walk both players right into the blue area, keeping a little apart\n3. Check: a vehicle stands near the top right of blue and a push block near the bottom right\nKeep playing after marking",
+      "expectTags": [
+        "[PlayerRoster]"
+      ]
+    },
+    {
+      "id": "BLK-1",
+      "text": "A player walks into a standing player: neither slides\n1. PAD: leave P2 standing still\n2. KEYBOARD: walk P1 straight right into P2 from its left, and keep holding\n3. Check: P1 stops against P2. P2 does not move at all\n4. KEYBOARD: let go\n5. Check: nobody slides or drifts afterwards\n6. Check (Console): '[Block] P1 blocked by P2 (across)'\nKeep playing after marking",
+      "expectTags": [
+        "[Block]"
+      ]
+    },
+    {
+      "id": "BLK-2",
+      "text": "From above, and the other way round\n1. KEYBOARD: walk P1 a few steps away, then round to above P2, then straight down into P2, and keep holding\n2. Check: P1 stops on top of P2. P2 does not move\n3. Check (Console): '[Block] P1 blocked by P2 (up/down)'\n4. KEYBOARD: walk P1 a few steps away and stop. PAD: walk P2 straight into P1\n5. Check: P2 stops against P1. P1 does not move\n6. Check (Console): '[Block] P2 blocked by P1 (…)'\nKeep playing after marking",
+      "expectTags": [
+        "[Block]"
+      ]
+    },
+    {
+      "id": "BLK-3",
+      "text": "Sliding along another player, like along a wall\n1. PAD: leave P2 standing still\n2. KEYBOARD: walk P1 into P2's left side, then hold right and up together\n3. Check: P1 slides up along P2's side and carries on past it. P2 does not move\nKeep playing after marking",
+      "expectTags": [
+        "[Block]"
+      ]
+    },
+    {
+      "id": "BLK-4",
+      "text": "Two players walking at each other\n1. KEYBOARD and PAD: stand the players a few steps apart, then walk them straight at each other and keep holding\n2. Check: both stop, touching or nearly touching. Neither is pushed back\n3. Let go. Check: nothing drifts\nKeep playing after marking",
+      "expectTags": [
+        "[Block]"
+      ]
+    },
+    {
+      "id": "BLK-6",
+      "text": "A dead body is a wall for its second\n1. KEYBOARD: walk P1 against P2's left side and keep holding right\n2. KEYBOARD: T until the box at the top centre says P2, then K (P2 dies), still holding right\n3. Check: P1 stays stopped against P2's body; the body does not move\n4. Check: P2 comes back about a second later ('[SpawnManager] P2 respawned at' in the Console)\n5. KEYBOARD: T until the box says All\nKeep playing after marking",
+      "expectTags": [
+        "[Block]",
+        "[SpawnManager]"
+      ]
+    },
+    {
+      "id": "BLK-7",
+      "text": "The vehicle stops at a standing player\n1. KEYBOARD: walk P1 to the vehicle, face it, Space (P1 drives; P1 disappears into it)\n2. PAD: stand P2 a few steps in front of the vehicle\n3. KEYBOARD: drive the vehicle straight into P2 and keep holding\n4. Check: the vehicle stops against P2. P2 is not moved\n5. KEYBOARD: hold towards P2 and sideways together\n6. Check: the vehicle slides along P2\n7. Check (Console): '[Block] P1 blocked by P2 (…)'\n8. KEYBOARD: Space (P1 gets out)\n9. Check: P1 appears at the vehicle and can walk away; nobody drifts\nKeep playing after marking",
+      "expectTags": [
+        "[Block]"
+      ]
+    },
+    {
+      "id": "BLK-8",
+      "text": "A push block still pushes a player, who stops dead with it\n1. PAD: stand P2 touching the push block's right side\n2. KEYBOARD: stand P1 touching the block's left side, facing right, then Space (push)\n3. Check: the block moves one step right and pushes P2 out of its way (the block does not check for players: expected for now)\n4. Check: when the block stops, P2 stops at once, with no slide\n5. Check: P1 itself never pushes P2\nKeep playing after marking",
+      "expectTags": []
+    },
+    {
+      "id": "BLK-9",
+      "text": "Nobody glides after any bump\n1. KEYBOARD and PAD: repeat BLK-1 and BLK-8 quickly, a few times\n2. Check: no player keeps moving after the thing touching it stops\nKeep playing after marking",
+      "expectTags": []
+    },
+    {
+      "id": "BLK-5",
+      "text": "An unplugged body is a wall (this row unplugs the pad: last)\n1. PAD: walk P2 next to P1\n2. Unplug the pad\n3. Check (Console): '[PlayerWrapper] P2 suspended'\n4. KEYBOARD: walk P1 into P2 from each side, and slide along it\n5. Check: P1 stops or slides along P2. P2's body never moves, during or after\n6. Replug the pad. Check: P2 moves\nAfter marking: Stop, restart the editor",
+      "expectTags": [
+        "[Block]",
+        "[PlayerWrapper]"
+      ]
+    }
+  ]
+}

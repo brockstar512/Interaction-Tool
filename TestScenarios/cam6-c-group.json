@@ -24,7 +24,7 @@
   "rows": [
     {
       "id": "CAM-30",
-      "text": "The mode setting is read at boot\n1. Check (Console): the '[Config]' line ends with 'multiplayerPriority=Shared'\n2. Check (Console): '[Camera] multiplayerPriority Shared — framing: group midpoint; keeping together: separation limit 8'\nKeep playing after marking",
+      "text": "The mode setting is read at boot\n1. Check (Console): the '[Config]' line ends with 'multiplayerPriority=Shared'\n2. Check (Console): '[Camera] multiplayerPriority Shared — framing: group midpoint; keeping together: separation box (the view less 1 each side, capped at 8 on each axis)'\nKeep playing after marking",
       "expectTags": [
         "[Config]",
         "[Camera]"
@@ -98,6 +98,14 @@
       "expectTags": [
         "[Camera]",
         "[EdgePolicy]"
+      ]
+    },
+    {
+      "id": "CAM-34",
+      "text": "A Slide edge with nothing beyond it sends nobody anywhere (finding 4 fix, never exercised)\n1. Check (Console), from the start of Play: '[SegmentConfig] 'W' Right is a Slide edge, but only 9 of its 16 units have a segment beyond ('S1' y -4.5..4.5)'\n2. KEYBOARD and PAD: walk both players right into the green area (W). Leave P2 standing in the middle of green\n3. KEYBOARD: walk P1 up until it is above the top of the brown area (higher than the top of the brown panel to the right), then right, out of green's right edge\n4. Check: P2 is not moved; the view does not pan to brown; P1 walks on into the empty space (the separation box stops it about 8 from P2)\n5. Check (Console): '[SegmentRouter] Slide on 'W' Right by P1 at … : no segment beyond — nothing dispatched, nobody moved', and no '[EdgePolicy] slide' line for it\n6. KEYBOARD: walk P1 back left into green\nKeep playing after marking",
+      "expectTags": [
+        "[SegmentRouter]",
+        "[SegmentConfig]"
       ]
     },
     {
