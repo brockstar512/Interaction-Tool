@@ -152,6 +152,68 @@ namespace IT.Segments
             return w;
         }
 
+        // ─── respawn safety check (ruling D 2026-12-25, pulled forward from Story 7.1 on 2026-12-26) ─
+
+        /// <summary>
+        /// Check a respawn spot the normal rule already chose. If it is outside the separation box
+        /// (<see cref="SeparationBox"/>) from any LIVING registered player (registered, not Dead; the
+        /// dying player itself excluded), the player goes beside the living player nearest to where it
+        /// died instead: on that player's recorded trail (known walkable, the catch-up spacing rule),
+        /// or, while that trail is empty, an unused point of its arrival group. True = use
+        /// <paramref name="spot"/>; <paramref name="note"/> is the one log line naming both spots.
+        /// False = keep the chosen spot: solo, inside the box for everyone, or (warned) no walkable
+        /// spot recorded beside that player. Pure math on positions; nothing is moved here.
+        /// </summary>
+        public bool TryRespawnFallback(PlayerWrapper dying, Vector2 deathPos, Vector2 chosen, out Vector2 spot, out string note)
+        {
+            spot = chosen;
+            note = null;
+            var roster = PlayerRoster.TryGetInstance();
+            if (roster == null) return false;
+            var wrappers = roster.Wrappers;
+
+            PlayerWrapper beyond = null;
+            PlayerWrapper nearest = null;
+            float nearestD = float.MaxValue;
+            for (int i = 0; i < wrappers.Count; i++)
+            {
+                var w = wrappers[i];
+                if (w == null || w == dying || w.State == WrapperState.Dead) continue;
+                Vector2 p = w.EffectivePosition;
+                if (beyond == null && SeparationBox.IsBeyond(chosen, p)) beyond = w;
+                float d = Vector2.Distance(p, deathPos);
+                if (d < nearestD) { nearestD = d; nearest = w; }
+            }
+            if (beyond == null || nearest == null) return false;   // solo, or inside the box for every living player
+
+            string slot = dying != null ? dying.PlayerId : "(player)";
+            string why = $"{slot} respawn spot {chosen} is outside the separation box ({SeparationBox.DescribeLimits()}) " +
+                         $"from {beyond.PlayerId} ({SeparationBox.Describe(chosen, beyond.EffectivePosition)})";
+
+            var taken = new List<Vector2>();
+            for (int i = 0; i < wrappers.Count; i++)
+            {
+                var w = wrappers[i];
+                if (w == null || w == dying || w == nearest || w.State == WrapperState.Dead) continue;
+                taken.Add(w.EffectivePosition);
+            }
+            var trail = TrailOf(nearest);
+            string where;
+            if (Rule.TryTrailSpot(trail, nearest.EffectivePosition, taken, null, out spot, out int idx))
+                where = $"{nearest.PlayerId} trail[{idx}]";
+            else if (trail.Count == 0 && TryUnusedGroupPoint(nearest, taken, null, out spot))
+                where = $"{nearest.PlayerId}'s arrival group (trail empty)";
+            else
+            {
+                spot = chosen;
+                Debug.LogWarning($"[SpawnManager] {why} — but no walkable spot is recorded beside {nearest.PlayerId} " +
+                                 "(no usable trail sample or arrival point); respawning at the chosen spot");
+                return false;
+            }
+            note = $"[SpawnManager] {why} — placed beside {nearest.PlayerId} at {where} {spot} instead (ruling D)";
+            return true;
+        }
+
         /// <summary>Clear a player's trail and re-anchor it at the current position.</summary>
         public void ClearTrail(PlayerWrapper w)
         {

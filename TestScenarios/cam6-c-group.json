@@ -61,9 +61,17 @@
     },
     {
       "id": "CAM-29",
-      "text": "A dead player still counts until the respawn\n1. KEYBOARD and PAD: bring both players close together in blue\n2. KEYBOARD: T until the box at the top centre says P2, then K (P2 dies)\n3. Check: until P2 comes back, the view still frames P2's body, and P1 can walk only about 8 units from it\n4. KEYBOARD: T until the box says All\nKeep playing after marking",
+      "text": "A dead player still counts, and comes back beside the partner (ruling D)\n1. KEYBOARD and PAD: walk both players into blue, well to the right of grey, and stand them close together\n2. KEYBOARD: walk P1 a few steps up, then back down beside P2, and stop\n3. KEYBOARD: T until the box at the top centre says P2, then K (P2 dies)\n4. Check: in the second before P2 comes back, the view still frames P2's body\n5. Check: P2 comes back next to P1 in blue, on a spot P1 walked over, not in grey\n6. Check (Console): '[SpawnManager] P2 respawn spot (-4.00, 0.00) is outside the separation box (8 × 8) from P1 (… across, … up/down) — placed beside P1 at P1 trail[…] (…) instead (ruling D)', then 'P2 respawned at' the same spot\n7. KEYBOARD: T until the box says All\nKeep playing after marking",
       "expectTags": [
         "[Camera]",
+        "[DebugKeys]",
+        "[SpawnManager]"
+      ]
+    },
+    {
+      "id": "CAM-33",
+      "text": "A death near the marker still respawns at the marker (ruling D unchanged case)\n1. KEYBOARD and PAD: walk both players into grey, into its left half, close together\n2. KEYBOARD: T until the box at the top centre says P2, then K (P2 dies)\n3. Check: P2 comes back at grey's spawn marker, left of centre\n4. Check (Console): 'P2 respawned at (-4.00, 0.00, 0.00) (marker=True, …)', with no 'outside the separation box' line\n5. KEYBOARD: T until the box says All\nKeep playing after marking",
+      "expectTags": [
         "[DebugKeys]",
         "[SpawnManager]"
       ]

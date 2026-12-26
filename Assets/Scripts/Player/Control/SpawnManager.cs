@@ -313,7 +313,18 @@ namespace IT.Player.Control
                 yield break;
             }
 
-            SwapToFresh(old, slot, lives, device, SpawnPoint(deathPos));
+            // Ruling D (2026-12-25; built 2026-12-26 ahead of Story 7.1): the spot is chosen exactly as
+            // before, then checked against every living player's separation box; outside it, the player
+            // goes beside the nearest living player on that player's trail. Solo / inside = unchanged.
+            Vector3 pos = SpawnPoint(deathPos);
+            var policy = IT.Boot.SystemsRoot.Instance?.EdgePolicy;
+            if (policy != null && policy.TryRespawnFallback(old, deathPos, pos, out var safe, out var note))
+            {
+                Debug.Log(note);
+                pos = new Vector3(safe.x, safe.y, pos.z);
+            }
+
+            SwapToFresh(old, slot, lives, device, pos);
         }
 
         // Story 5.5 R4: the swap below was the tail of RespawnAfterDelay, MOVED here unchanged so a
