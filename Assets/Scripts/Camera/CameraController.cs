@@ -66,6 +66,18 @@ namespace IT.CameraSystem
 
         string _lastNote;                // de-duplicates the "camera as authored" log lines
 
+        // Deadzone outline (owner-authorized 2026-12-25): the current mode's follow box, for DeadzoneOutline.
+        Rect _followBox;
+        bool _hasFollowBox;
+
+        /// <summary>The current mode's follow box in world space (Deadzone: its box; Always follow: a point).
+        /// False when the mode reports none (Fixed, Slide, Slide-hold) or nothing is framed. Editor outline only.</summary>
+        public bool TryGetFollowBox(out Rect box)
+        {
+            box = _followBox;
+            return _hasFollowBox && _behavior != null;
+        }
+
         int _ppu;                        // Story 6.4: pixels per unit for the snap (GameConfig)
 
         LocationTransporter _transporter;
@@ -240,6 +252,8 @@ namespace IT.CameraSystem
 
             var target = _behavior.Target(ctx);
             _logical = target;
+            _hasFollowBox = _behavior is IReportsFollowBox reports;
+            if (_hasFollowBox) _followBox = ((IReportsFollowBox)_behavior).FollowBox(ctx, target);
 
             Vector2 pos = target;
             if (_easeT >= 0f && !immediate)

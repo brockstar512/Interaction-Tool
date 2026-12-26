@@ -20,9 +20,17 @@ namespace IT.CameraSystem
     /// </summary>
     [CameraBehavior(CameraMode.DeadzoneFollow, typeof(DeadzoneSettings))]
     [CameraBehavior(CameraMode.Follow, typeof(DeadzoneSettings))]
-    public sealed class DeadzoneFollowCamera : ICameraBehavior
+    public sealed class DeadzoneFollowCamera : ICameraBehavior, IReportsFollowBox
     {
         public static readonly Vector2 DefaultSize = new Vector2(2f, 1.5f);
+
+        /// <summary>The dead zone, centred on the camera's own (unsnapped) centre, for the Editor-only outline.</summary>
+        public Rect FollowBox(in CameraContext ctx, Vector2 target)
+        {
+            var size = ctx.Settings is DeadzoneSettings s ? s.deadzoneSize : DefaultSize;
+            size = new Vector2(Mathf.Max(0f, size.x), Mathf.Max(0f, size.y));
+            return new Rect(target - size * 0.5f, size);
+        }
 
         public void Enter(in CameraContext ctx) { }
 

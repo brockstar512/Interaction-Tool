@@ -111,6 +111,17 @@ namespace IT.CameraSystem
     }
 
     /// <summary>
+    /// Optional for a behavior (deadzone outline, owner-authorized 2026-12-25): the box the followed point
+    /// may move in without moving the view, in world space, for the Editor-only <see cref="DeadzoneOutline"/>.
+    /// A zero-size box is a centre point (Always follow). Behaviors that do not follow do not implement it.
+    /// The controller asks the behavior, never the mode (S-2).
+    /// </summary>
+    public interface IReportsFollowBox
+    {
+        Rect FollowBox(in CameraContext ctx, Vector2 target);
+    }
+
+    /// <summary>
     /// Optional for a behavior (Story 6.6): checks the segments of its mode once when the camera binds to a
     /// scene's camera, and warns about authoring that will not look right. The controller asks every
     /// segment's behavior for it, never the mode (S-2).
