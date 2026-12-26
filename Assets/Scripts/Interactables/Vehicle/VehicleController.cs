@@ -28,6 +28,9 @@ namespace IT.Interactables.Vehicle
         // 4727d01), not transform.position.
         public Vector2 Position => _rb.position;
 
+        // Players block each other (owner 2026-12-26): the body the driver's blocking cast uses.
+        public Rigidbody2D Body => _rb;
+
         void Awake()
         {
             _rb = GetComponent<Rigidbody2D>();

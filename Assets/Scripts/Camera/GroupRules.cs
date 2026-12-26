@@ -126,6 +126,147 @@ namespace IT.CameraSystem
     }
 
     /// <summary>
+    /// Players block each other, they do not push (owner ruling 2026-12-26, players-block-plan.md). Before a
+    /// mover steps, its own box is cast along the step against every other registered player's moving body
+    /// (its own body on foot, its vehicle while driving; Active or not, so a Suspended or Dead body is a
+    /// wall), one axis at a time, and that axis is shortened to the hit less <see cref="Skin"/>: a player
+    /// blocked across keeps its up/down step and slides along the other, as along a wall. A step out of an
+    /// existing overlap (a cast that starts inside the other) is always allowed; a step further in is not.
+    /// A query only (<c>Physics2D.BoxCast</c>, triggers ignored): no body type, mass, constraint or solver
+    /// setting is touched (the 2026-12-16 roadmap line stands). Walls, blocks and everything that is not a
+    /// player stay with the physics engine as before.
+    /// </summary>
+    public static class PlayerBlocking
+    {
+        /// <summary>The gap left between blocked players, in world units (PB-4: under one pixel at 64 px per unit).</summary>
+        public const float Skin = 0.01f;
+
+        /// <summary>Back this much further apart than when blocked = a new contact logs again.</summary>
+        const float ReleaseGap = 0.25f;
+
+        static readonly RaycastHit2D[] Hits = new RaycastHit2D[16];
+        static readonly List<Rigidbody2D> Blockers = new List<Rigidbody2D>(4);
+        static readonly List<PlayerWrapper> BlockerOwners = new List<PlayerWrapper>(4);
+        static readonly Dictionary<string, float> Contacts = new Dictionary<string, float>();   // "P1|P2" → distance when blocked
+        static ContactFilter2D _filter;
+        static bool _filterReady;
+
+        public static Vector2 Cut(PlayerWrapper mover, Vector2 step)
+        {
+            if (mover == null || step == Vector2.zero) return step;
+            var roster = PlayerRoster.TryGetInstance();
+            if (roster == null || roster.Wrappers.Count < 2) return step;
+
+            var body = mover.MovingBody;
+            if (body == null || !body.TryGetComponent<BoxCollider2D>(out var box)) return step;
+
+            Blockers.Clear();
+            BlockerOwners.Clear();
+            var all = roster.Wrappers;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var w = all[i];
+                if (w == null || w == mover) continue;
+                var b = w.MovingBody;
+                if (b == null || b == body) continue;
+                Blockers.Add(b);
+                BlockerOwners.Add(w);
+            }
+            if (Blockers.Count == 0) { ReleaseContacts(mover, body); return step; }
+
+            if (!_filterReady)
+            {
+                _filter = new ContactFilter2D { useTriggers = false };
+                _filter.NoFilter();
+                _filter.useTriggers = false;
+                _filterReady = true;
+            }
+
+            // The box where the physics body is (not the interpolated transform). Rotation is frozen on
+            // players and vehicles, so the world box is the collider's size and offset scaled.
+            Vector3 scale = box.transform.lossyScale;
+            Vector2 size = new Vector2(Mathf.Abs(box.size.x * scale.x), Mathf.Abs(box.size.y * scale.y));
+            Vector2 centre = body.position
+                             + (Vector2)(box.transform.position - body.transform.position)
+                             + new Vector2(box.offset.x * scale.x, box.offset.y * scale.y);
+
+            Vector2 s = step;
+            if (s.x != 0f)
+            {
+                s.x = CutAxis(mover, centre, size, new Vector2(s.x, 0f), "across");
+                centre.x += s.x;
+            }
+            if (s.y != 0f)
+                s.y = CutAxis(mover, centre, size, new Vector2(0f, s.y), "up/down");
+
+            ReleaseContacts(mover, body);
+            return s;
+        }
+
+        // One axis: the signed step allowed on it.
+        static float CutAxis(PlayerWrapper mover, Vector2 centre, Vector2 size, Vector2 axisStep, string axisName)
+        {
+            float want = axisStep.magnitude;
+            Vector2 dir = axisStep / want;
+            float allowed = want;
+            int n = Physics2D.BoxCast(centre, size, 0f, dir, _filter, Hits, want + Skin);
+            for (int i = 0; i < n; i++)
+            {
+                var rb = Hits[i].rigidbody;
+                if (rb == null) continue;
+                int k = Blockers.IndexOf(rb);
+                if (k < 0) continue;                                     // not another player
+                float here;
+                if (Hits[i].distance <= 0f)
+                {
+                    // Already overlapping at the start: moving the centres apart is allowed, further in is not.
+                    if (Vector2.Dot(dir, centre - rb.position) > 0f) continue;
+                    here = 0f;
+                }
+                else
+                {
+                    here = Mathf.Max(0f, Hits[i].distance - Skin);
+                }
+                if (here < allowed)
+                {
+                    allowed = here;
+                    Note(mover, BlockerOwners[k], rb, axisName);
+                }
+            }
+            float signed = axisStep.x != 0f ? Mathf.Sign(axisStep.x) : Mathf.Sign(axisStep.y);
+            return signed * allowed;
+        }
+
+        static void Note(PlayerWrapper mover, PlayerWrapper other, Rigidbody2D otherBody, string axisName)
+        {
+            string key = mover.PlayerId + "|" + other.PlayerId;
+            if (Contacts.ContainsKey(key)) return;
+            var mb = mover.MovingBody;
+            Contacts[key] = mb != null ? Vector2.Distance(mb.position, otherBody.position) : 0f;
+            Debug.Log($"[Block] {mover.PlayerId} blocked by {other.PlayerId} ({axisName})");
+        }
+
+        // Forget a contact once the pair is ReleaseGap further apart than when it was blocked.
+        static void ReleaseContacts(PlayerWrapper mover, Rigidbody2D body)
+        {
+            if (Contacts.Count == 0) return;
+            var roster = PlayerRoster.TryGetInstance();
+            if (roster == null) return;
+            var all = roster.Wrappers;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var w = all[i];
+                if (w == null || w == mover) continue;
+                string key = mover.PlayerId + "|" + w.PlayerId;
+                if (!Contacts.TryGetValue(key, out float d0)) continue;
+                var b = w.MovingBody;
+                if (b == null || Vector2.Distance(body.position, b.position) > d0 + ReleaseGap)
+                    Contacts.Remove(key);
+            }
+        }
+    }
+
+    /// <summary>
     /// The two plug-in points, chosen ONCE at boot from <c>game-settings.json</c> <c>multiplayerPriority</c>
     /// (MP-1). The controller, the behaviors and the movement sites never read the setting (S-11).
     /// </summary>
@@ -178,9 +319,18 @@ namespace IT.CameraSystem
             return (drawn - body).sqrMagnitude <= DrawnCatchUpLimit * DrawnCatchUpLimit ? drawn : body;
         }
 
-        /// <summary>The one call every movement site makes (OQ-13). No constraint configured = unchanged.</summary>
+        /// <summary>
+        /// The one call every movement site makes (OQ-13): on foot (<c>PlayerStateBase.Move</c>),
+        /// <c>PlayerMover</c>, On-Fire, Pull and the driven vehicle. First the group constraint (the separation
+        /// box; none configured = unchanged), then players block each other (<see cref="PlayerBlocking"/>,
+        /// owner 2026-12-26). Both only shorten the step; neither writes a position.
+        /// </summary>
         public static Vector2 AdjustStep(PlayerWrapper mover, Vector2 step)
-            => Constraint != null && mover != null ? Constraint.AdjustStep(mover, step) : step;
+        {
+            if (mover == null) return step;
+            if (Constraint != null) step = Constraint.AdjustStep(mover, step);
+            return PlayerBlocking.Cut(mover, step);
+        }
 
         /// <summary>Convenience for sites that hold a component on the player, not the wrapper.</summary>
         public static Vector2 AdjustStep(Component onPlayer, Vector2 step)

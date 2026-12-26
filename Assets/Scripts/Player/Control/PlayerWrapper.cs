@@ -77,6 +77,19 @@ namespace IT.Player.Control
         public Vector2 EffectivePosition
             => IsPossessingVehicle ? _vehicle.Position : _rb.position;
 
+        // Players block each other (owner 2026-12-26): the body that moves and blocks, the vehicle's while
+        // driving, else the player's own. Read by GroupRules' PlayerBlocking cast; never written there.
+        internal Rigidbody2D MovingBody => IsPossessingVehicle ? _vehicle.Body : _rb;
+
+        // Players block each other (owner 2026-12-26, ruling 2): a player who stops being Active keeps no
+        // speed. The body is Dynamic with no damping, so any speed a contact left would otherwise last
+        // until a wall (the 2026-12-19 "gliding" and the 2026-12-26 drift). Velocity only; never the
+        // position, never the body type.
+        void StopBody()
+        {
+            if (_rb != null) _rb.linearVelocity = Vector2.zero;
+        }
+
         public WrapperState State { get; private set; } = WrapperState.Active;
 
         // Fires when the active IPlayerController changes (possess / eject). Story 7.3 (HUD
@@ -319,6 +332,7 @@ namespace IT.Player.Control
             if (State == WrapperState.Dead) return;
             if (State == WrapperState.Suspended) return;  // idempotent — no redundant StateChanged
             State = WrapperState.Suspended;
+            StopBody();                     // players block (owner 2026-12-26): no speed while not Active
             if (_actions != null)
                 _actions.Player.Disable();  // D-3 fix: don't consume edges while frozen
             // 5.4 R6 sweep (owner-authorized, observability only): the unplug / Suspended state was
@@ -339,6 +353,7 @@ namespace IT.Player.Control
         {
             if (State == WrapperState.Dead) return;
             State = WrapperState.Dead;
+            StopBody();                     // players block (owner 2026-12-26): no speed while not Active
             if (_actions != null)
                 _actions.Player.Disable();
             StateChanged?.Invoke(this);
@@ -353,6 +368,7 @@ namespace IT.Player.Control
         {
             if (State != WrapperState.Active) return;
             State = WrapperState.Paused;
+            StopBody();                     // players block (owner 2026-12-26): no speed while not Active
             if (_actions != null)
                 _actions.Player.Disable();
             StateChanged?.Invoke(this);
@@ -472,6 +488,12 @@ namespace IT.Player.Control
 
         void FixedUpdate()
         {
+            // Players block each other (owner 2026-12-26): clear the speed every physics step, in every
+            // state, BEFORE the movers run. Every mover sets a target with MovePosition and nothing reads a
+            // player's velocity, so this only removes what a contact left behind (a player, the vehicle, a
+            // thrown item, a block, a lever-driven door): a shoved player moves for the one step of contact
+            // and stops. Not a post-physics clamp: velocity, before the step.
+            StopBody();
             if (State == WrapperState.Active)
                 _activeController.FixedTick();
         }
