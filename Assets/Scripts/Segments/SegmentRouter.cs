@@ -167,8 +167,20 @@ namespace IT.Segments
                     return;                            // free crossing — nothing fires
 
                 case EdgeBehavior.Slide:
-                    SlideRequested?.Invoke(c.Segment, NeighbourAt(c.Player, c.Segment), c.Edge, c.Player);
+                {
+                    // Owner ruling 2026-12-25 (camera sitting finding 4): a Slide with no segment beyond the
+                    // crossing point sends NOTHING (so the edge policy moves nobody and the camera does not
+                    // pan) and says so. The player simply walks on into the space beyond.
+                    var to = NeighbourAt(c.Player, c.Segment);
+                    if (to == null)
+                    {
+                        Debug.Log($"[SegmentRouter] Slide on '{c.Segment.SegmentId}' {c.Edge} by {c.Player.PlayerId} at " +
+                                  $"{c.Player.EffectivePosition}: no segment beyond — nothing dispatched, nobody moved");
+                        return;
+                    }
+                    SlideRequested?.Invoke(c.Segment, to, c.Edge, c.Player);
                     return;
+                }
 
                 case EdgeBehavior.Transport:
                     // DD4.1 runtime guard: a null or cross-scene target is a config error, not a crossing.

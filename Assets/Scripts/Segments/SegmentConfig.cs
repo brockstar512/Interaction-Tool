@@ -74,6 +74,69 @@ namespace IT.Segments
             return _byEdge.TryGetValue(edge, out var cfg) ? cfg : (SegmentEdgeConfig?)null;
         }
 
+        // Owner ruling 2026-12-25 (camera sitting finding 4): warn, once per Play, when a Slide edge is only
+        // partly covered by neighbouring segments: a crossing on the uncovered part goes nowhere (the router
+        // then dispatches nothing). Start runs after every segment's OnEnable has registered it.
+        void Start() => WarnPartlyCoveredSlideEdges();
+
+        const float EdgeEpsilon = 0.01f;
+
+        void WarnPartlyCoveredSlideEdges()
+        {
+            var self = GetComponent<SegmentBounds>();
+            var mgr = SegmentManager.TryGetInstance();
+            if (self == null || mgr == null) return;
+            foreach (SegmentEdge edge in new[] { SegmentEdge.Left, SegmentEdge.Right, SegmentEdge.Top, SegmentEdge.Bottom })
+            {
+                var cfg = GetEdgeConfig(edge);
+                if (cfg == null || cfg.Value.behavior != EdgeBehavior.Slide) continue;
+                float covered = CoveredLength(self, edge, mgr.Segments, out float length, out string beyond);
+                if (covered >= length - EdgeEpsilon) continue;
+                Debug.LogWarning($"[SegmentConfig] '{self.SegmentId}' {edge} is a Slide edge, but only {covered:0.#} of its " +
+                                 $"{length:0.#} units have a segment beyond ({(beyond.Length > 0 ? beyond : "none")}) — a crossing " +
+                                 "on the rest goes nowhere and dispatches nothing.", this);
+            }
+        }
+
+        // Length of `edge` of `self` with some other segment directly beyond it (touching or overlapping).
+        static float CoveredLength(SegmentBounds self, SegmentEdge edge, IReadOnlyList<SegmentBounds> all,
+                                   out float length, out string beyond)
+        {
+            Bounds a = self.WorldBounds;
+            bool vertical = edge == SegmentEdge.Left || edge == SegmentEdge.Right;
+            float lo = vertical ? a.min.y : a.min.x, hi = vertical ? a.max.y : a.max.x;
+            length = hi - lo;
+            var spans = new List<Vector2>();
+            var names = new List<string>();
+            for (int i = 0; i < all.Count; i++)
+            {
+                var other = all[i];
+                if (other == null || other == self) continue;
+                Bounds b = other.WorldBounds;
+                bool across = edge switch
+                {
+                    SegmentEdge.Right  => b.min.x <= a.max.x + EdgeEpsilon && b.max.x > a.max.x + EdgeEpsilon,
+                    SegmentEdge.Left   => b.max.x >= a.min.x - EdgeEpsilon && b.min.x < a.min.x - EdgeEpsilon,
+                    SegmentEdge.Top    => b.min.y <= a.max.y + EdgeEpsilon && b.max.y > a.max.y + EdgeEpsilon,
+                    _                  => b.max.y >= a.min.y - EdgeEpsilon && b.min.y < a.min.y - EdgeEpsilon,
+                };
+                if (!across) continue;
+                float s0 = Mathf.Max(lo, vertical ? b.min.y : b.min.x), s1 = Mathf.Min(hi, vertical ? b.max.y : b.max.x);
+                if (s1 - s0 <= EdgeEpsilon) continue;
+                spans.Add(new Vector2(s0, s1));
+                names.Add($"'{other.SegmentId}' {(vertical ? "y" : "x")} {s0:0.#}..{s1:0.#}");
+            }
+            spans.Sort((p, q) => p.x.CompareTo(q.x));
+            float covered = 0f, end = lo;
+            foreach (var sp in spans)
+            {
+                float s0 = Mathf.Max(sp.x, end);
+                if (sp.y > s0) { covered += sp.y - s0; end = sp.y; }
+            }
+            beyond = string.Join(", ", names);
+            return covered;
+        }
+
 #if UNITY_EDITOR
         // Author-time only (editor): keep each edge's runtime targetScenePath in sync with its
         // editor-only SceneAsset, and surface misconfigurations early — cheaper than at runtime. The
