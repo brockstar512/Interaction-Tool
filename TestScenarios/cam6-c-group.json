@@ -24,7 +24,7 @@
   "rows": [
     {
       "id": "CAM-30",
-      "text": "The mode setting is read at boot\n1. Check (Console): the '[Config]' line ends with 'multiplayerPriority=Shared'\n2. Check (Console): '[Camera] multiplayerPriority Shared — framing: group midpoint; keeping together: separation box (the view less 1 each side, capped at 8 on each axis)'\nKeep playing after marking",
+      "text": "The mode setting is read at boot\n1. Check (Console): the '[Config]' line ends with 'multiplayerPriority=Shared'\n2. Check (Console): '[Camera] multiplayerPriority Shared — framing: group midpoint; keeping together: separation box (the view less 1 each side, no cap)'\nKeep playing after marking",
       "expectTags": [
         "[Config]",
         "[Camera]"
@@ -47,21 +47,21 @@
     },
     {
       "id": "CAM-22",
-      "text": "The limit is a box: it stops a step, it never pushes\n1. Check (Console), from the start of Play: '[Camera] separation box 8 × 8 (view … less 1 each side, capped at 8)'\n2. KEYBOARD and PAD: walk both players right into the blue area. Leave P2 standing still\n3. KEYBOARD: walk P1 straight left, away from P2\n4. Check: P1 stops about 8 units to the side of P2, and P2 is not moved\n5. KEYBOARD: from there, hold up (then down)\n6. Check: P1 slides in a straight line up or down along the limit; it does not curve round P2\n7. KEYBOARD: walk P1 diagonally away from P2 (up and left)\n8. Check: P1 stops about 8 units across AND about 8 units up from P2, the corner of a square (further away than straight across); P2 is not moved\n9. KEYBOARD: walk P1 back towards P2. Check: P1 moves at once\n10. Check (Console): '[Camera] separation limit holds P1 at … across, … up/down from P2 (box 8 × 8)', once each time it starts holding, with the real distances\nKeep playing after marking",
+      "text": "The limit is a box: it stops a step, it never pushes\n1. Check (Console), from the start of Play: '[Camera] separation box 15.8 × 8 (view 17.8 × 10 less 1 each side, no cap)'\n2. KEYBOARD and PAD: walk both players right into the blue area. Leave P2 standing still\n3. KEYBOARD: walk P1 straight left, away from P2\n4. Check: P1 stops near the left edge of the view, with P2 near the right edge: both stay on screen, and P2 is not moved\n5. KEYBOARD: from there, hold up (then down)\n6. Check: P1 slides in a straight line up or down along the limit; it does not curve round P2\n7. KEYBOARD: walk P1 diagonally away from P2 (up and left)\n8. Check: P1 stops near the top left corner of the view, with P2 near the bottom right corner (further away than straight across); P2 is not moved\n9. KEYBOARD: walk P1 back towards P2. Check: P1 moves at once\n10. Check (Console): '[Camera] separation limit holds P1 at … across, … up/down from P2 (box 15.8 × 8)', once each time it starts holding, with the real distances\nKeep playing after marking",
       "expectTags": [
         "[Camera]"
       ]
     },
     {
       "id": "CAM-23",
-      "text": "The limit works both ways\n1. KEYBOARD: leave P1 standing still\n2. PAD: walk P2 straight away from P1, then along the limit, then diagonally away\n3. Check: P2 stops about 8 units across or 8 units up/down from P1, slides in straight lines along the limit (no curving), and stops at the square's corner when walking diagonally; P1 is not moved\n4. Check (Console): '[Camera] separation limit holds P2 at … from P1 (box 8 × 8)'\nKeep playing after marking",
+      "text": "The limit works both ways\n1. KEYBOARD: leave P1 standing still\n2. PAD: walk P2 straight away from P1, then along the limit, then diagonally away\n3. Check: P2 stops near the edge of the view it walks towards, with P1 near the opposite edge; it slides in straight lines along the limit (no curving), and stops near a corner of the view when walking diagonally; P1 is not moved\n4. Check (Console): '[Camera] separation limit holds P2 at … from P1 (box 15.8 × 8)'\nKeep playing after marking",
       "expectTags": [
         "[Camera]"
       ]
     },
     {
       "id": "CAM-29",
-      "text": "A dead player still counts, and comes back beside the partner (ruling D)\n1. KEYBOARD and PAD: walk both players into blue, well to the right of grey, and stand them close together\n2. KEYBOARD: walk P1 a few steps up, then back down beside P2, and stop\n3. KEYBOARD: T until the box at the top centre says P2, then K (P2 dies)\n4. Check: in the second before P2 comes back, the view still frames P2's body\n5. Check: P2 comes back next to P1 in blue, on a spot P1 walked over, not in grey\n6. Check (Console): '[SpawnManager] P2 respawn spot (-4.00, 0.00) is outside the separation box (8 × 8) from P1 (… across, … up/down) — placed beside P1 at P1 trail[…] (…) instead (ruling D)', then 'P2 respawned at' the same spot\n7. KEYBOARD: T until the box says All\nKeep playing after marking",
+      "text": "A dead player still counts, and comes back beside the partner (ruling D)\n1. KEYBOARD and PAD: walk both players right into blue until grey has gone off the left of the view, then a few steps more, and stand them close together\n2. KEYBOARD: walk P1 a few steps up, then back down beside P2, and stop\n3. KEYBOARD: T until the box at the top centre says P2, then K (P2 dies)\n4. Check: in the second before P2 comes back, the view still frames P2's body\n5. Check: P2 comes back next to P1 in blue, on a spot P1 walked over, not in grey\n6. Check (Console): '[SpawnManager] P2 respawn spot (-4.00, 0.00) is outside the separation box (15.8 × 8) from P1 (… across, … up/down) — placed beside P1 at P1 trail[…] (…) instead (ruling D)', then 'P2 respawned at' the same spot\n7. KEYBOARD: T until the box says All\nKeep playing after marking",
       "expectTags": [
         "[Camera]",
         "[DebugKeys]",
@@ -102,15 +102,22 @@
     },
     {
       "id": "CAM-34",
-      "text": "A Slide edge with nothing beyond it sends nobody anywhere (finding 4 fix, never exercised)\n1. Check (Console), from the start of Play: '[SegmentConfig] 'W' Right is a Slide edge, but only 9 of its 16 units have a segment beyond ('S1' y -4.5..4.5)'\n2. KEYBOARD and PAD: walk both players right into the green area (W). Leave P2 standing in the middle of green\n3. KEYBOARD: walk P1 up until it is above the top of the brown area (higher than the top of the brown panel to the right), then right, out of green's right edge\n4. Check: P2 is not moved; the view does not pan to brown; P1 walks on into the empty space (the separation box stops it about 8 from P2)\n5. Check (Console): '[SegmentRouter] Slide on 'W' Right by P1 at … : no segment beyond — nothing dispatched, nobody moved', and no '[EdgePolicy] slide' line for it\n6. KEYBOARD: walk P1 back left into green\nKeep playing after marking",
+      "text": "A Slide edge with nothing beyond it sends nobody anywhere (finding 4 fix, never exercised)\n1. Check (Console), from the start of Play: '[SegmentConfig] 'W' Right is a Slide edge, but only 9 of its 16 units have a segment beyond ('S1' y -4.5..4.5)'\n2. KEYBOARD and PAD: walk both players right into the green area (W). Leave P2 standing a few steps left of green's right edge\n3. KEYBOARD: walk P1 up until it is above the top of the brown area (higher than the top of the brown panel to the right), then right, out of green's right edge\n4. Check: P2 is not moved; the view does not pan to brown; P1 walks on into the empty space until it is near the right edge of the view, where the separation box stops it\n5. Check (Console): '[SegmentRouter] Slide on 'W' Right by P1 at … : no segment beyond — nothing dispatched, nobody moved', and no '[EdgePolicy] slide' line for it\n6. KEYBOARD: walk P1 back left into green\nKeep playing after marking",
       "expectTags": [
         "[SegmentRouter]",
         "[SegmentConfig]"
       ]
     },
     {
+      "id": "CAM-35",
+      "text": "The separation box follows the view's size\n1. KEYBOARD and PAD: walk both players left into blue, close together\n2. In the Game view's aspect menu (top left of the Game view, next to Display 1), choose 4:3\n3. Check (Console): one line '[Camera] separation box 11.3 × 8 (view 13.3 × 10 less 1 each side, no cap) — the view changed size', then '[Camera] slide-hold' 'is larger than the view' warnings for H1, H2 and H3 (expected: those areas are wider than a 4:3 view)\n4. KEYBOARD: walk P1 straight left, away from P2\n5. Check: P1 stops near the left edge of the narrower view, with P2 near the right edge\n6. In the aspect menu, choose 16:9 again\n7. Check (Console): one line '[Camera] separation box 15.8 × 8 (view 17.8 × 10 less 1 each side, no cap) — the view changed size', then only the H3 warning (as at the start of Play)\n8. KEYBOARD: walk P1 further left. Check: P1 walks on until it is near the left edge of the wider view\nKeep playing after marking",
+      "expectTags": [
+        "[Camera]"
+      ]
+    },
+    {
       "id": "CAM-25",
-      "text": "An unplugged player still counts\n1. KEYBOARD and PAD: bring both players close together in blue\n2. Unplug the pad\n3. KEYBOARD: walk P1 away from P2, straight and then diagonally\n4. Check: P1 stops at the box around P2's body: about 8 units across or 8 units up/down, the square's corner when walking diagonally\n5. Replug the pad. Check: P2 moves\nAfter marking: Stop, restart the editor",
+      "text": "An unplugged player still counts\n1. KEYBOARD and PAD: bring both players close together in blue\n2. Unplug the pad\n3. KEYBOARD: walk P1 away from P2, straight and then diagonally\n4. Check: P1 stops near the edge of the view, with P2's body near the opposite edge, and near a corner of the view when walking diagonally\n5. Replug the pad. Check: P2 moves\nAfter marking: Stop, restart the editor",
       "expectTags": [
         "[Camera]",
         "[PlayerRoster]"

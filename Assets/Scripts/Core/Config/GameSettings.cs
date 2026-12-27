@@ -28,7 +28,7 @@ namespace IT.Core.Config
         public int trailLength = GameConfig.FallbackTrailLength;                          // samples kept per player
         public float catchUpSpacing = GameConfig.FallbackCatchUpSpacing;                  // min distance from the leader / other placed players
         public float slideCatchUpTimeoutSeconds = GameConfig.FallbackSlideCatchUpTimeout; // Slide catch-up deferral bound
-        public float maxPlayerSeparation = GameConfig.FallbackMaxPlayerSeparation;        // RECORDED only (OQ-4(c)); Epic 6 enforces
+        public float maxPlayerSeparation = GameConfig.NoSeparationCap;                    // optional cap on the separation box (the view less 1 each side); 0 = no cap
 
         // SV-1 (owner-ruled 2026-12-19, OQ-1): the content prefab's Resources-relative name (C-B:
         // an identity is a plain string id). A consuming project points this at its own prefab.

@@ -58,6 +58,15 @@ namespace IT.CameraSystem
         SegmentBounds _forced;
         float _forcedUntil;
         bool _panPending;
+
+        // Separation box refit (owner 2026-12-26): the box follows the view's size. It is refitted on the
+        // frame the size changes; the log line waits until the size has held for ViewSettleSeconds, so a
+        // window being dragged logs once, not every frame.
+        const float ViewSettleSeconds = 0.25f;
+        const float ViewChangeEpsilon = 0.001f;
+        Vector2 _fittedView;
+        bool _viewLogPending;
+        float _viewChangedAt;
         float _pendingPanSeconds;
         PanEase _pendingPanEase;
         string _pendingPanLabel;
@@ -109,6 +118,7 @@ namespace IT.CameraSystem
         void LateUpdate()
         {
             if (!Bind()) return;
+            WatchViewSize();
             Step(immediate: false);
         }
 
@@ -133,18 +143,50 @@ namespace IT.CameraSystem
             _ppu = cfg != null ? cfg.PixelsPerUnit : IT.Core.Config.GameConfig.FallbackPixelsPerUnit;
             Debug.Log($"[Camera] bound to '{_cam.gameObject.scene.name}' camera (size {_cam.orthographicSize:0.##}, snapping to {_ppu} px per unit)");
 
-            // Separation box (owner ruling 2026-12-25, replaces the 6.5 fit warning): size the players' box
-            // to this camera's view less 1 unit each side, capped by maxPlayerSeparation. The box always
-            // fits the view, so no fit warning is needed.
-            SeparationBox.FitToView(2f * HalfView());
-            Debug.Log($"[Camera] separation box {SeparationBox.DescribeLimits()} (view {2f * HalfView().x:0.#} × {2f * HalfView().y:0.#} " +
-                      $"less {SeparationBox.ViewMargin:0.#} each side, capped at {SeparationBox.Cap:0.#})");
+            // Separation box (owner rulings 2026-12-25 and 2026-12-26, replaces the 6.5 fit warning): size the
+            // players' box to this camera's view less 1 unit each side (maxPlayerSeparation is only an
+            // optional cap). The box always fits the view, so no fit warning is needed.
+            FitSeparationBox();
+            _viewLogPending = false;
+            LogSeparationBox("");
             CheckSegments();
             return true;
         }
 
-        // Story 6.6: let each segment's behavior check its own authoring against this camera's view, once
-        // per bind (asks the behavior through ICheckSegments, never the mode).
+        void FitSeparationBox()
+        {
+            _fittedView = 2f * HalfView();
+            SeparationBox.FitToView(_fittedView);
+        }
+
+        void LogSeparationBox(string suffix)
+        {
+            Debug.Log($"[Camera] separation box {SeparationBox.DescribeLimits()} (view {_fittedView.x:0.#} × {_fittedView.y:0.#} " +
+                      $"less {SeparationBox.ViewMargin:0.#} each side, {SeparationBox.DescribeCap()}){suffix}");
+        }
+
+        // The view's size can change mid-scene (a window resize, an aspect change, the camera's size set by
+        // code). Refit the box at once; log it, and re-check the segments against the new view, once the
+        // size has settled.
+        void WatchViewSize()
+        {
+            Vector2 view = 2f * HalfView();
+            if (Mathf.Abs(view.x - _fittedView.x) > ViewChangeEpsilon || Mathf.Abs(view.y - _fittedView.y) > ViewChangeEpsilon)
+            {
+                FitSeparationBox();
+                _viewLogPending = true;
+                _viewChangedAt = Time.unscaledTime;
+            }
+            if (_viewLogPending && Time.unscaledTime - _viewChangedAt >= ViewSettleSeconds)
+            {
+                _viewLogPending = false;
+                LogSeparationBox(" — the view changed size");
+                CheckSegments();
+            }
+        }
+
+        // Story 6.6: let each segment's behavior check its own authoring against this camera's view, at bind
+        // and again after the view changes size (asks the behavior through ICheckSegments, never the mode).
         void CheckSegments()
         {
             var mgr = SegmentManager.TryGetInstance();

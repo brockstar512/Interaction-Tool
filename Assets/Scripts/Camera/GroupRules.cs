@@ -63,7 +63,7 @@ namespace IT.CameraSystem
     /// <summary>
     /// Shared priority keeping-together (DD-10, OQ-13 / OQ-14 / OQ-15 ruled; shape re-ruled 2026-12-25): a
     /// step that would take the mover outside the separation BOX around any other registered player
-    /// (<see cref="SeparationBox"/>: the view less 1 unit each side, capped by <c>maxPlayerSeparation</c>,
+    /// (<see cref="SeparationBox"/>: the view less 1 unit each side, with an optional <c>maxPlayerSeparation</c> cap,
     /// each axis on its own) is cut back on that axis only, so the mover slides straight along the box's
     /// side and can always step back towards the group. Nothing is pushed or pulled: it only shortens the
     /// mover's own step (shared priority only). If a placement (a join, a respawn, a landing) already left
@@ -280,14 +280,14 @@ namespace IT.CameraSystem
         {
             var priority = config != null ? config.MultiplayerPriority : MultiplayerPriority.Shared;
             float max = config != null ? config.MaxPlayerSeparation : GameConfig.FallbackMaxPlayerSeparation;
-            SeparationBox.SetCap(max);   // the box is the cap until the camera binds and fits it to the view
+            SeparationBox.SetCap(max);   // 0 = no cap; the camera fits the box to the view at bind and on every resize
             if (priority == MultiplayerPriority.Player1)
                 Debug.LogWarning("[Camera] multiplayerPriority 'Player1' is not built yet (Story 7.5) — using Shared");
             // Epic 6 ships the shared implementations only (MP-14); Story 7.5 adds Player 1's here.
             Framing = new MidpointFraming();
             Constraint = new SeparationLimit();
             Debug.Log($"[Camera] multiplayerPriority {priority} — framing: group midpoint; keeping together: separation box " +
-                      $"(the view less {SeparationBox.ViewMargin:0.#} each side, capped at {max:0.#} on each axis)");
+                      $"(the view less {SeparationBox.ViewMargin:0.#} each side, {SeparationBox.DescribeCap()})");
         }
 
         // ── the two positions of a player (camera jitter fix, owner-authorized 2026-12-25) ──────────

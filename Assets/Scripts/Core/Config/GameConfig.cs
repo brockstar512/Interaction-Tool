@@ -37,7 +37,10 @@ namespace IT.Core.Config
         public const int   FallbackTrailLength = 8;
         public const float FallbackCatchUpSpacing = 0.75f;
         public const float FallbackSlideCatchUpTimeout = 0.5f;
-        public const float FallbackMaxPlayerSeparation = 8f;
+        // Owner ruling 2026-12-26: the separation box is the camera view less 1 each side; this is only an
+        // optional cap on it. 0 = no cap (the default); a negative value warns and means no cap.
+        public const float NoSeparationCap = 0f;
+        public const float FallbackMaxPlayerSeparation = NoSeparationCap;
         public float TrailSampleSpacing { get; }
         public int   TrailLength { get; }
         public float CatchUpSpacing { get; }
@@ -96,7 +99,7 @@ namespace IT.Core.Config
             TrailLength                = s.trailLength >= 1 ? s.trailLength : WarnFallback(s.trailLength, FallbackTrailLength, "trailLength");
             CatchUpSpacing             = PositiveOr(s.catchUpSpacing, FallbackCatchUpSpacing, "catchUpSpacing");
             SlideCatchUpTimeoutSeconds = PositiveOr(s.slideCatchUpTimeoutSeconds, FallbackSlideCatchUpTimeout, "slideCatchUpTimeoutSeconds");
-            MaxPlayerSeparation        = PositiveOr(s.maxPlayerSeparation, FallbackMaxPlayerSeparation, "maxPlayerSeparation");
+            MaxPlayerSeparation        = SeparationCap(s.maxPlayerSeparation);
 
             if (string.IsNullOrWhiteSpace(s.contentPrefab))
             {
@@ -125,6 +128,15 @@ namespace IT.Core.Config
                 return p;
             Debug.LogWarning($"[GameConfig] Field 'multiplayerPriority': unrecognised value '{raw}' — defaulting to Shared.");
             return MultiplayerPriority.Shared;
+        }
+
+        // 0 = no cap (valid, silent); above 0 = the cap; anything else warns and means no cap.
+        static float SeparationCap(float value)
+        {
+            if (value == 0f) return NoSeparationCap;
+            if (value > 0f && !float.IsNaN(value) && !float.IsInfinity(value)) return value;
+            Debug.LogWarning($"[GameConfig] Field 'maxPlayerSeparation': value {value} is invalid (must be 0 for no cap, or > 0) — defaulting to 0 (no cap).");
+            return NoSeparationCap;
         }
 
         // Story 5.5: the Story 2.3 invalid-value pattern for the edge-policy tuning keys.

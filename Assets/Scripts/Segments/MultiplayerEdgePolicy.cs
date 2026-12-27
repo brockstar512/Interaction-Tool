@@ -61,7 +61,7 @@ namespace IT.Segments
             Rule = new LeaderTrailRule(CatchUpSpacing);
             Debug.Log($"[EdgePolicy] config: trailSampleSpacing {TrailSampleSpacing}, trailLength {TrailLength}, " +
                       $"catchUpSpacing {CatchUpSpacing}, slideCatchUpTimeoutSeconds {SlideCatchUpTimeoutSeconds}, " +
-                      $"maxPlayerSeparation {MaxPlayerSeparation}{(cfg == null ? " (no GameConfig — fallbacks)" : "")}");
+                      $"maxPlayerSeparation {(MaxPlayerSeparation > 0f ? MaxPlayerSeparation.ToString() : "0 (no cap)")}{(cfg == null ? " (no GameConfig — fallbacks)" : "")}");
 
             var roster = PlayerRoster.TryGetInstance();
             if (roster != null) roster.PlayerLeft += Forget;
